@@ -418,7 +418,7 @@ cat <<BANNER
   Install Log:     ${LOG_FILE}
 
   Management CLI Commands:
-    arixa manager    Interactive menu (1-6: Install / Update / Admin / Status / Info / Exit)
+    arixa manager    Animated menu (1-8) + standalone flags (--install/--update/--logs/...)
     arixa diagnose   Run full system & KVM diagnostics
     arixa status     Check service health
     arixa restart    Safely validate & restart services

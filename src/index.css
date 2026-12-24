@@ -103,3 +103,129 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #284785;
 }
+
+@keyframes arixaShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes arixaCursorBlink {
+  0%, 48% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arixaScanline {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(380%);
+    opacity: 0;
+  }
+}
+
+@keyframes arixaGlowPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes arixaFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes arixaBarSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes arixaFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.arixa-banner-shimmer {
+  background: linear-gradient(90deg, #7eb2e8 0%, #b8dbff 25%, #38bdf8 50%, #8cb6df 75%, #7eb2e8 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: arixaShimmer 4.5s ease-in-out infinite;
+}
+
+.arixa-cursor-blink {
+  animation: arixaCursorBlink 1.05s steps(1, end) infinite;
+}
+
+.arixa-scanline {
+  animation: arixaScanline 5.5s linear infinite;
+}
+
+.arixa-glow-pulse {
+  animation: arixaGlowPulse 4s ease-in-out infinite;
+}
+
+.arixa-fade-slide {
+  animation: arixaFadeSlide 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.arixa-bar-sweep {
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 40%, #818cf8 60%, #0284c7 100%);
+  background-size: 200% 100%;
+  animation: arixaBarSweep 1.8s linear infinite;
+}
+
+.arixa-float-slow {
+  animation: arixaFloatSlow 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arixa-banner-shimmer,
+  .arixa-cursor-blink,
+  .arixa-scanline,
+  .arixa-glow-pulse,
+  .arixa-fade-slide,
+  .arixa-bar-sweep,
+  .arixa-float-slow {
+    animation: none !important;
+  }
+}
+
