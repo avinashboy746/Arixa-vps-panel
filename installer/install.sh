@@ -17,11 +17,17 @@
 set -Eeuo pipefail
 
 INSTALL_DIR="/opt/arixa-vps"
+REPO_URL="${ARIXA_REPO_URL:-https://github.com/avinashboy746/Arixa-vps-panel.git}"
+REPO_BRANCH="${ARIXA_REPO_BRANCH:-main}"
 CRED_FILE="/root/.arixa-admin-credentials"
 ENV_FILE="${INSTALL_DIR}/.env"
 BACKUP_CONF="/tmp/arixa-nginx-backup.conf"
 LOG_FILE="/var/log/arixa-install.log"
-APP_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
+APP_SRC_DIR=""
+if [[ -n "${SCRIPT_DIR}" && -f "${SCRIPT_DIR}/../package.json" ]]; then
+  APP_SRC_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+fi
 
 mkdir -p "$(dirname "${LOG_FILE}")"
 touch "${LOG_FILE}"
@@ -104,7 +110,7 @@ fi
 log "Step 6/19: Installing system prerequisites..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq curl ca-certificates gnupg openssl ufw nginx jq rsync cloud-image-utils
+apt-get install -y -qq curl git ca-certificates gnupg openssl ufw nginx jq rsync cloud-image-utils
 
 # 7. Install Node.js 22 LTS
 log "Step 7/19: Checking Node.js runtime..."
@@ -129,10 +135,21 @@ else
   log "Skipping live libvirt daemon start because /dev/kvm is absent."
 fi
 
-# Sync project safely without overwriting existing data/ or .env
+# Sync project safely (clone from GitHub when invoked via curl | bash) without overwriting data/ or .env
 mkdir -p "${INSTALL_DIR}"
-if [[ "${APP_SRC_DIR}" != "${INSTALL_DIR}" ]]; then
+if [[ -n "${APP_SRC_DIR}" && "${APP_SRC_DIR}" != "${INSTALL_DIR}" ]]; then
   rsync -a --exclude 'node_modules' --exclude 'data' --exclude '.env' "${APP_SRC_DIR}/" "${INSTALL_DIR}/"
+elif [[ -z "${APP_SRC_DIR}" ]]; then
+  if [[ -d "${INSTALL_DIR}/.git" ]]; then
+    log "Existing Git checkout found — pulling latest updates..."
+    git -C "${INSTALL_DIR}" fetch --depth 1 origin "${REPO_BRANCH}" >> "${LOG_FILE}" 2>&1
+    git -C "${INSTALL_DIR}" reset --hard "origin/${REPO_BRANCH}" >> "${LOG_FILE}" 2>&1
+  elif [[ -f "${INSTALL_DIR}/package.json" ]]; then
+    log "Existing installation files found in ${INSTALL_DIR} — preserving local files."
+  else
+    log "Cloning ARIXA repository from ${REPO_URL} (${REPO_BRANCH})..."
+    git clone --depth 1 --branch "${REPO_BRANCH}" "${REPO_URL}" "${INSTALL_DIR}" >> "${LOG_FILE}" 2>&1
+  fi
 fi
 
 # 10. Configure database & secrets (idempotent)

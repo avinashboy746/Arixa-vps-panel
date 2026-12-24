@@ -168,7 +168,7 @@ export function AdminInstallerSection({
     );
   }
 
-  const installCmd = 'sudo bash installer/install.sh';
+  const installCmd = 'bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/install.sh)';
 
   async function handleDownload() {
     setDownloading(true);

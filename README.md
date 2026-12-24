@@ -35,10 +35,10 @@ Upload or host the downloaded `arixa-vps-panel.zip` package, extract it on a fre
 sudo bash installer/install.sh
 ```
 
-Or via remote URL:
+Or directly from GitHub in one command (auto-installs Panel, PostgreSQL, Nginx, KVM/QEMU/libvirt, and the HMAC-linked Node Agent):
 
 ```bash
-bash <(curl -fsSL https://YOUR_HOST/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/install.sh)
 ```
 
 The installer executes 19 automated, idempotent steps: OS detection, CPU virtualization & KVM checks, RAM/disk verification, Node.js, PostgreSQL, KVM/QEMU/libvirt setup, database migration, frontend build, systemd service registration, Nginx validation & reload, UFW firewall configuration, and secure random admin password generation saved to `/root/.arixa-admin-credentials` (`chmod 600`).
