@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+INSTALL_DIR="/opt/arixa-vps"
+CMD="${1:-help}"
+ARG="${2:-}"
+
+print_section() {
+  printf "\n=== %s ===\n" "$1"
+}
+
+cmd_diagnose() {
+  print_section "ARIXA Diagnostic Report"
+  echo "Date (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+  if [[ -f /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    source /etc/os-release
+    echo "OS: ${PRETTY_NAME:-Unknown}"
+  fi
+
+  print_section "CPU Virtualization & KVM"
+  local vmx_svm
+  vmx_svm="$(grep -Eoc '(vmx|svm)' /proc/cpuinfo || true)"
+  echo "VT-x/AMD-V flags detected: ${vmx_svm}"
+  if [[ -e /dev/kvm ]]; then
+    echo "KVM Device: PASS (/dev/kvm present)"
+  else
+    echo "KVM Device: WARN (/dev/kvm missing - enable virtualization in BIOS or nested KVM)"
+  fi
+
+  print_section "Memory & Disk Capacity"
+  free -h
+  df -h /
+
+  print_section "Core Services"
+  for svc in postgresql libvirtd nginx arixa-agent arixa-panel; do
+    if systemctl is-active --quiet "${svc}" 2>/dev/null; then
+      echo "  [ACTIVE] ${svc}"
+    else
+      echo "  [DOWN]   ${svc}"
+    fi
+  done
+
+  print_section "Nginx Config Test"
+  nginx -t 2>&1 || echo "WARN: Nginx configuration check reported issues."
+
+  print_section "Listening Ports"
+  ss -tlnp 2>/dev/null | grep -E ':(80|443|3000|5432|9443)\b' || echo "No expected listeners visible."
+}
+
+cmd_status() {
+  print_section "ARIXA Service Status"
+  for svc in postgresql libvirtd nginx arixa-agent arixa-panel; do
+    printf "  %-16s %s\n" "${svc}" "$(systemctl is-active "${svc}" 2>/dev/null || echo 'inactive')"
+  done
+  if [[ "${ARG}" == "--resources" ]]; then
+    print_section "Host Memory & Disk"
+    free -m
+    df -h /
+  fi
+}
+
+cmd_restart() {
+  local target="${ARG#--service=}"
+  if [[ -n "${target}" ]]; then
+    echo "Validating configuration before restarting ${target}..."
+    [[ "${target}" == "nginx" ]] && nginx -t
+    systemctl restart "${target}"
+    echo "Restarted ${target}."
+    return
+  fi
+  echo "Validating Nginx config before full restart..."
+  nginx -t
+  systemctl restart arixa-agent arixa-panel nginx
+  echo "ARIXA services restarted cleanly."
+}
+
+cmd_backup() {
+  bash "${INSTALL_DIR}/database/backup.sh"
+}
+
+cmd_update() {
+  print_section "ARIXA Safe Update"
+  bash "${INSTALL_DIR}/database/backup.sh"
+  cd "${INSTALL_DIR}"
+  if [[ -d .git ]]; then
+    git pull --ff-only
+  fi
+  npm ci --omit=dev
+  npm run build
+  bash "${INSTALL_DIR}/database/migrate.sh"
+  nginx -t
+  systemctl restart arixa-agent arixa-panel nginx
+  echo "Update completed cleanly. Previous DB backup preserved in /var/backups/arixa-vps."
+}
+
+case "${CMD}" in
+  diagnose) cmd_diagnose ;;
+  status) cmd_status ;;
+  restart) cmd_restart ;;
+  backup) cmd_backup ;;
+  update) cmd_update ;;
+  *)
+    echo "Usage: arixa {diagnose|status|restart|backup|update}"
+    exit 1
+    ;;
+esac

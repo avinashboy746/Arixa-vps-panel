@@ -1,0 +1,6 @@
+{
+  "name": "ARIXA VPS Hosting",
+  "description": "All-in-one VPS hosting control panel with integrated Admin dashboard, Customer portal, Node Agent, KVM/QEMU/libvirt virtualization, PostgreSQL schema, and single-command Ubuntu installer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=ARIXA VPS Hosting Control Panel
+After=network-online.target postgresql.service arixa-agent.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/arixa-vps
+EnvironmentFile=/opt/arixa-vps/.env
+ExecStart=/usr/bin/npx tsx /opt/arixa-vps/server.ts
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=arixa-panel
+
+[Install]
+WantedBy=multi-user.target

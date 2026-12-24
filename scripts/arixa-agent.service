@@ -1,0 +1,18 @@
+[Unit]
+Description=ARIXA VPS Single-Node KVM/libvirt Agent
+After=network.target libvirtd.service
+Wants=libvirtd.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/arixa-vps
+EnvironmentFile=/opt/arixa-vps/.env
+ExecStart=/usr/bin/npx tsx /opt/arixa-vps/node-agent/agent.ts
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=arixa-agent
+
+[Install]
+WantedBy=multi-user.target

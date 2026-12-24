@@ -1,0 +1,2 @@
+instance-id: {{DOMAIN_NAME}}
+local-hostname: {{HOSTNAME}}

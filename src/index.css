@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --arixa-accent-start: #2563eb;
+  --arixa-accent-end: #4f46e5;
+  --arixa-accent-glow: rgba(37, 99, 235, 0.52);
+  --arixa-radial-a: rgba(29, 78, 216, 0.28);
+  --arixa-radial-b: rgba(79, 70, 229, 0.18);
+}
+
+[data-accent="indigo"] {
+  --arixa-accent-start: #4338ca;
+  --arixa-accent-end: #7c3aed;
+  --arixa-accent-glow: rgba(99, 102, 241, 0.52);
+  --arixa-radial-a: rgba(67, 56, 202, 0.28);
+  --arixa-radial-b: rgba(124, 58, 237, 0.2);
+}
+
+[data-accent="cyan"] {
+  --arixa-accent-start: #0284c7;
+  --arixa-accent-end: #2563eb;
+  --arixa-accent-glow: rgba(14, 165, 233, 0.45);
+  --arixa-radial-a: rgba(2, 132, 199, 0.26);
+  --arixa-radial-b: rgba(37, 99, 235, 0.18);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #030816;
+    color: #e6eefc;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.arixa-bg {
+  background-color: #030816;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, var(--arixa-radial-a), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 90% 8%, var(--arixa-radial-b), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(15, 42, 92, 0.22), transparent 60%);
+}
+
+.arixa-glass {
+  background: rgba(9, 20, 46, 0.76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(59, 108, 196, 0.26);
+  box-shadow: 0 12px 32px -18px rgba(2, 8, 28, 0.85);
+}
+
+.arixa-glass-strong {
+  background: rgba(7, 16, 38, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+.arixa-gradient-btn {
+  background: linear-gradient(135deg, var(--arixa-accent-start) 0%, var(--arixa-accent-end) 100%);
+  box-shadow: 0 8px 24px -8px var(--arixa-accent-glow);
+}
+
+.arixa-gradient-btn:hover {
+  filter: brightness(1.1);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050c1f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1a2f5c;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #284785;
+}
