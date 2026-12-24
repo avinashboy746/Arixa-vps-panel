@@ -94,14 +94,19 @@ cmd_update() {
   echo "Update completed cleanly. Previous DB backup preserved in /var/backups/arixa-vps."
 }
 
+cmd_manager() {
+  bash "${INSTALL_DIR}/installer/manager.sh"
+}
+
 case "${CMD}" in
+  manager) cmd_manager ;;
   diagnose) cmd_diagnose ;;
   status) cmd_status ;;
   restart) cmd_restart ;;
   backup) cmd_backup ;;
   update) cmd_update ;;
   *)
-    echo "Usage: arixa {diagnose|status|restart|backup|update}"
+    echo "Usage: arixa {manager|diagnose|status|restart|backup|update}"
     exit 1
     ;;
 esac

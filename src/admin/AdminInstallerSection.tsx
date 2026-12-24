@@ -168,7 +168,8 @@ export function AdminInstallerSection({
     );
   }
 
-  const installCmd = 'bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/install.sh)';
+  const installCmd = 'bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/manager.sh)';
+  const directInstallCmd = 'bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/install.sh)';
 
   async function handleDownload() {
     setDownloading(true);
@@ -233,12 +234,25 @@ export function AdminInstallerSection({
             className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-900/50 bg-[#07112b] px-4 py-3 text-xs font-medium text-slate-200 hover:bg-blue-900/40 whitespace-nowrap"
           >
             {copiedCmd ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedCmd ? 'Copied' : 'Copy Command'}</span>
+            <span>{copiedCmd ? 'Copied' : 'Copy Manager'}</span>
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-5">
+        {/* Interactive Manager Terminal Preview */}
+        <div className="mt-4 overflow-x-auto rounded-xl border border-blue-900/50 bg-[#020612] p-4 font-mono text-xs leading-relaxed">
+          <p className="font-bold text-blue-400">ARIXA PANEL</p>
+          <p className="text-slate-500">──────────────────────────────────────────────</p>
+          <p className="mt-1 text-slate-200">ARIXA VPS HOSTING · All-in-One Manager</p>
+          <p className="text-sky-300">Developer: <span className="font-semibold text-white">ØG CODES</span></p>
+          <p className="mt-3 text-slate-300">  [1]  Panel Install   <span className="text-slate-500">- Install Panel, DB, KVM & Auto Node</span></p>
+          <p className="text-slate-300">  [2]  Information     <span className="text-slate-500">- Panel info, specs & ØG CODES</span></p>
+          <p className="text-slate-300">  [3]  Leave           <span className="text-slate-500">- Exit ARIXA Manager</span></p>
+          <p className="mt-3 text-[11px] text-slate-500">Direct unattended install: <span className="text-slate-400">{directInstallCmd}</span></p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-6">
           {[
+            { cmd: 'arixa manager', desc: 'Interactive menu' },
             { cmd: 'arixa diagnose', desc: 'KVM & service checks' },
             { cmd: 'arixa status', desc: 'Live service health' },
             { cmd: 'arixa restart', desc: 'Validated reload' },
