@@ -35,7 +35,7 @@ Upload or host the downloaded `arixa-vps-panel.zip` package, extract it on a fre
 sudo bash installer/install.sh
 ```
 
-Launch the interactive **ARIXA Manager Menu** (`1) Panel Install`, `2) Information` with developer **ØG CODES**, `3) Leave`):
+Launch the interactive **ARIXA Manager Menu** (`1) Install ARIXA PANEL`, `2) Update ARIXA PANEL`, `3) Create / Reset Admin`, `4) Restart & Status`, `5) Information` with developer **ØG CODES**, `6) Exit`):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/manager.sh)

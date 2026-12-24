@@ -1,154 +1,284 @@
 #!/usr/bin/env bash
-# ARIXA VPS HOSTING - Interactive Universal CLI Manager (VPS + Docker + CodeSandbox)
+# ARIXA PANEL - Fast VPS Hosting Manager (VPS + Docker + CodeSandbox)
 # Developed by ØG CODES
 # Usage: bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/manager.sh)
 
-set -euo pipefail
+set -u
 
 REPO_RAW_BASE="https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main"
-REPO_URL="https://github.com/avinashboy746/Arixa-vps-panel.git"
-INSTALL_DIR="/opt/arixa-vps"
+REPO_URL="https://github.com/avinashboy746/Arixa-vps-panel"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
 
-# ANSI Colors (Dark Blue / Cyan theme)
+# Safely check if a real controlling TTY can actually be opened (avoids ENXIO in Docker/CodeSandbox)
+HAS_TTY=0
+if { : </dev/tty; } 2>/dev/null; then
+  HAS_TTY=1
+  stty sane echo </dev/tty 2>/dev/null || true
+fi
+
+# Colors matching the clean steel-blue & cyan terminal style
 RESET="\033[0m"
-BOLD="\033[1m"
-BLUE="\033[38;5;33m"
-SKY="\033[38;5;75m"
-INDIGO="\033[38;5;99m"
-WHITE="\033[38;5;255m"
-GRAY="\033[38;5;245m"
-GREEN="\033[38;5;48m"
-YELLOW="\033[38;5;220m"
+SKY="\033[38;5;110m"      # Soft steel/sky blue for block banner
+CYAN="\033[38;5;44m"      # Crisp cyan for numbers 1-6
+TEXT="\033[38;5;250m"     # Soft light gray menu labels
+MUTED="\033[38;5;244m"    # Muted gray subtitle
+GREEN="\033[38;5;78m"
+YELLOW="\033[38;5;221m"
 RED="\033[38;5;203m"
 
 detect_env() {
   if [[ -n "${CODESANDBOX_SSE:-}${SANDBOX_URL:-}${CODESANDBOX_HOST:-}" ]]; then
     echo "CodeSandbox"
   elif [[ -f /.dockerenv ]] || grep -qaE '(docker|containerd|kubepods)' /proc/1/cgroup 2>/dev/null; then
-    echo "Docker Container"
+    echo "Docker"
   elif [[ "$(id -u)" -ne 0 || ! -d /run/systemd/system ]]; then
-    echo "Sandbox / Non-Root"
+    echo "Sandbox"
   else
-    echo "Ubuntu VPS (systemd)"
+    echo "Ubuntu VPS"
   fi
 }
 
 ENV_LABEL="$(detect_env)"
-
-read_tty() {
-  local prompt_text="$1"
-  local reply=""
-  printf "%b" "${prompt_text}"
-  if [[ -r /dev/tty ]]; then
-    IFS= read -r reply </dev/tty || true
-  else
-    IFS= read -r reply || true
+if [[ "${ENV_LABEL}" == "Ubuntu VPS" ]]; then
+  INSTALL_DIR="/opt/arixa-vps"
+  CRED_FILE="/root/.arixa-admin-credentials"
+else
+  INSTALL_DIR="${PWD}"
+  if [[ -n "${SCRIPT_DIR}" && -f "${SCRIPT_DIR}/../package.json" ]]; then
+    INSTALL_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
   fi
-  printf "%s" "${reply}"
+  CRED_FILE="${INSTALL_DIR}/.arixa-admin-credentials"
+fi
+ENV_FILE="${INSTALL_DIR}/.env"
+
+PROMPT_REPLY=""
+READ_EOF=0
+ask_input() {
+  local label="$1"
+  local raw_mode="${2:-0}"
+  PROMPT_REPLY=""
+  READ_EOF=0
+  if [[ "${HAS_TTY}" -eq 1 ]]; then
+    printf "%b" "${label}" >/dev/tty
+    if ! IFS= read -r PROMPT_REPLY </dev/tty; then
+      READ_EOF=1
+    fi
+  else
+    printf "%b" "${label}"
+    if ! IFS= read -r PROMPT_REPLY; then
+      READ_EOF=1
+    fi
+  fi
+  PROMPT_REPLY="${PROMPT_REPLY//$'\r'/}"
+  if [[ "${raw_mode}" -ne 1 ]]; then
+    PROMPT_REPLY="${PROMPT_REPLY#"${PROMPT_REPLY%%[![:space:]]*}"}"
+    PROMPT_REPLY="${PROMPT_REPLY%"${PROMPT_REPLY##*[![:space:]]}"}"
+  fi
+}
+
+pause_back() {
+  echo ""
+  ask_input "${MUTED}Press Enter to continue...${RESET}"
 }
 
 print_banner() {
-  clear 2>/dev/null || true
-  printf "%b\n" "${BLUE}${BOLD}"
+  [[ "${HAS_TTY}" -eq 1 ]] && clear 2>/dev/null || true
+  printf "%b\n" "${SKY}"
   cat <<'ART'
-    ___    ____  _____  __ ___     ____  ___    _   __________
-   /   |  / __ \/  _/ |/ //   |   / __ \/   |  / | / / ____/ /
-  / /| | / /_/ // / |   // /| |  / /_/ / /| | /  |/ / __/ / /
- / ___ |/ _, _// / /   |/ ___ | / ____/ ___ |/ /|  / /___/ /___
-/_/  |_/_/ |_/___//_/|_/_/  |_|/_/   /_/  |_/_/ |_/_____/_____/
+ █████╗ ██████╗ ██╗██╗  ██╗ █████╗ 
+██╔══██╗██╔══██╗██║╚██╗██╔╝██╔══██╗
+███████║██████╔╝██║ ╚███╔╝ ███████║
+██╔══██║██╔══██╗██║ ██╔██╗ ██╔══██║
+██║  ██║██║  ██║██║██╔╝ ██╗██║  ██║
+╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝
 ART
-  printf "%b" "${RESET}"
-  printf "%b\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"
-  printf "%b\n" "  ${WHITE}${BOLD}ARIXA VPS HOSTING${RESET} ${GRAY}· Universal Panel & Auto-Node Manager${RESET}"
-  printf "%b\n" "  ${SKY}Developer:${RESET} ${WHITE}${BOLD}ØG CODES${RESET}  ${GRAY}|${RESET}  ${SKY}Environment:${RESET} ${WHITE}${ENV_LABEL}${RESET}"
-  printf "%b\n\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"
+  printf "%b\n" "${RESET}${MUTED}  Hosting Panel • Fast VPS Installer${RESET}"
+  echo ""
 }
 
-run_panel_install() {
-  print_banner
-  printf "%b\n\n" "  ${SKY}${BOLD}[1] Panel Install (${ENV_LABEL} · Auto Node Agent · Private Port 3000)${RESET}"
-
+action_install() {
+  echo ""
+  printf "%b\n\n" "${CYAN}Installing ARIXA PANEL (${ENV_LABEL})...${RESET}"
+  local rc=0
   if [[ -n "${SCRIPT_DIR}" && -f "${SCRIPT_DIR}/install.sh" ]]; then
-    bash "${SCRIPT_DIR}/install.sh"
+    bash "${SCRIPT_DIR}/install.sh" || rc=$?
   elif [[ -f "${INSTALL_DIR}/installer/install.sh" ]]; then
-    bash "${INSTALL_DIR}/installer/install.sh"
+    bash "${INSTALL_DIR}/installer/install.sh" || rc=$?
   else
-    printf "%b\n\n" "  ${GRAY}Downloading universal installer from GitHub...${RESET}"
-    bash <(curl -fsSL "${REPO_RAW_BASE}/installer/install.sh")
+    bash <(curl -fsSL "${REPO_RAW_BASE}/installer/install.sh") || rc=$?
+  fi
+  echo ""
+  if [[ "${rc}" -eq 0 ]]; then
+    printf "%b\n" "${GREEN}ARIXA PANEL installed successfully.${RESET}"
+  else
+    printf "%b\n" "${RED}Install exited with code ${rc}.${RESET}"
+  fi
+  pause_back
+}
+
+action_update() {
+  echo ""
+  printf "%b\n\n" "${CYAN}Updating ARIXA PANEL...${RESET}"
+  if command -v arixa >/dev/null 2>&1; then
+    arixa update || true
+  elif [[ -d "${INSTALL_DIR}/.git" ]]; then
+    (
+      cd "${INSTALL_DIR}" || exit 1
+      git pull --ff-only || true
+      npm install --no-audit --no-fund || true
+      npm run build || true
+    )
+    printf "%b\n" "${GREEN}Repository & build updated.${RESET}"
+  else
+    printf "%b\n" "${YELLOW}ARIXA not installed yet. Running installer...${RESET}"
+    bash <(curl -fsSL "${REPO_RAW_BASE}/installer/install.sh") || true
+  fi
+  pause_back
+}
+
+action_reset_admin() {
+  echo ""
+  printf "%b\n\n" "${CYAN}Create / Reset Admin Account${RESET}"
+  ask_input "${TEXT}Admin Username [admin]: ${RESET}"
+  local new_user="${PROMPT_REPLY:-admin}"
+  if [[ ! "${new_user}" =~ ^[A-Za-z0-9._-]{3,32}$ ]]; then
+    printf "\n%b\n" "${RED}Username must be 3-32 chars (letters, numbers, ., _, -).${RESET}"
+    pause_back
+    return
   fi
 
-  echo ""
-  read_tty "  ${GREEN}Done! Press Enter to return to ARIXA Manager...${RESET}" >/dev/null
+  ask_input "${TEXT}New Password (min 8 chars): ${RESET}" 1
+  local new_pass="${PROMPT_REPLY}"
+
+  if [[ "${#new_pass}" -lt 8 ]]; then
+    printf "\n%b\n" "${RED}Password must be at least 8 characters.${RESET}"
+    pause_back
+    return
+  fi
+  if [[ "${new_pass}" == *"'"* || "${new_pass}" == *$'\n'* ]]; then
+    printf "\n%b\n" "${RED}Password cannot contain single quotes or newlines.${RESET}"
+    pause_back
+    return
+  fi
+
+  mkdir -p "${INSTALL_DIR}"
+  touch "${ENV_FILE}"
+  chmod 600 "${ENV_FILE}"
+
+  grep -vE '^(ARIXA_ADMIN_USERNAME|ARIXA_ADMIN_PASSWORD)=' "${ENV_FILE}" > "${ENV_FILE}.tmp" || true
+  {
+    printf "ARIXA_ADMIN_USERNAME='%s'\n" "${new_user}"
+    printf "ARIXA_ADMIN_PASSWORD='%s'\n" "${new_pass}"
+  } >> "${ENV_FILE}.tmp"
+  mv "${ENV_FILE}.tmp" "${ENV_FILE}"
+  chmod 600 "${ENV_FILE}"
+
+  cat > "${CRED_FILE}" <<CRED
+ARIXA VPS HOSTING - Admin Credentials
+Username: ${new_user}
+Password: ${new_pass}
+Updated: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+CRED
+  chmod 600 "${CRED_FILE}"
+
+  if [[ "${ENV_LABEL}" == "Ubuntu VPS" ]] && systemctl list-unit-files arixa-panel.service >/dev/null 2>&1; then
+    systemctl restart arixa-panel 2>/dev/null || true
+  fi
+
+  printf "\n%b\n" "${GREEN}Admin credentials updated and saved to ${CRED_FILE} (chmod 600).${RESET}"
+  pause_back
 }
 
-show_information() {
-  print_banner
-  printf "%b\n\n" "  ${SKY}${BOLD}[2] Panel & Developer Information${RESET}"
+action_restart_status() {
+  echo ""
+  printf "%b\n\n" "${CYAN}Restart & Status${RESET}"
+  if command -v arixa >/dev/null 2>&1 && [[ "${ENV_LABEL}" == "Ubuntu VPS" ]]; then
+    arixa restart || true
+    arixa status || true
+  elif [[ -f "${INSTALL_DIR}/scripts/start-container.sh" ]]; then
+    if [[ -f "${INSTALL_DIR}/.arixa.pid" ]]; then
+      kill "$(cat "${INSTALL_DIR}/.arixa.pid")" 2>/dev/null || true
+      rm -f "${INSTALL_DIR}/.arixa.pid"
+    fi
+    nohup bash "${INSTALL_DIR}/scripts/start-container.sh" >> "${INSTALL_DIR}/arixa-install.log" 2>&1 &
+    echo $! > "${INSTALL_DIR}/.arixa.pid"
+    sleep 2
+    if curl -fsS "http://127.0.0.1:3000/api/health" >/dev/null 2>&1; then
+      printf "%b\n" "${GREEN}Panel API (127.0.0.1:3000): ONLINE${RESET}"
+    else
+      printf "%b\n" "${YELLOW}Panel is starting... check ${INSTALL_DIR}/arixa-install.log${RESET}"
+    fi
+  else
+    printf "%b\n" "${YELLOW}No running ARIXA installation detected yet. Run [1] Install first.${RESET}"
+  fi
+  pause_back
+}
 
-  local os_name="Unknown"
+action_info() {
+  local os_name="Linux"
   if [[ -f /etc/os-release ]]; then
     # shellcheck disable=SC1091
     source /etc/os-release
-    os_name="${PRETTY_NAME:-Unknown}"
+    os_name="${PRETTY_NAME:-Linux}"
   fi
-  local cpu_cores
+  local cpu_cores ram_total disk_free kvm_state
   cpu_cores="$(nproc 2>/dev/null || echo 'N/A')"
-  local ram_total
   ram_total="$(awk '/MemTotal/ {printf "%.1f GB", $2/1024/1024}' /proc/meminfo 2>/dev/null || echo 'N/A')"
-  local disk_free
-  disk_free="$(df -h / 2>/dev/null | awk 'NR==2 {print $4 " free / " $2 " total"}' || echo 'N/A')"
-  local kvm_state="${YELLOW}Not detected (sandbox/container ok)${RESET}"
-  [[ -e /dev/kvm ]] && kvm_state="${GREEN}Available (/dev/kvm)${RESET}"
+  disk_free="$(df -h / 2>/dev/null | awk 'NR==2 {print $4 " free"}' || echo 'N/A')"
+  if [[ -e /dev/kvm ]]; then
+    kvm_state="${GREEN}Available (/dev/kvm)${RESET}"
+  else
+    kvm_state="${YELLOW}Not available${RESET}"
+  fi
 
-  printf "%b\n" "  ${BLUE}┌──────────────────────────────────────────────────────────┐${RESET}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Panel Name   :${RESET} ARIXA VPS HOSTING"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Developer    :${RESET} ${SKY}${BOLD}ØG CODES${RESET}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Environment  :${RESET} ${ENV_LABEL}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Port 3000    :${RESET} Private (127.0.0.1 behind Nginx on VPS)"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Supported    :${RESET} Ubuntu VPS · Docker · CodeSandbox"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Repository   :${RESET} ${REPO_URL}"
-  printf "%b\n" "  ${BLUE}├──────────────────────────────────────────────────────────┤${RESET}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Server OS    :${RESET} ${os_name}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}CPU Cores    :${RESET} ${cpu_cores}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Memory       :${RESET} ${ram_total}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Disk         :${RESET} ${disk_free}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}KVM Support  :${RESET} ${kvm_state}"
-  printf "%b\n" "  ${BLUE}├──────────────────────────────────────────────────────────┤${RESET}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}CLI Commands :${RESET} arixa manager | status | diagnose"
-  printf "%b\n" "  ${BLUE}│${RESET}                 arixa restart | backup | update"
-  printf "%b\n" "  ${BLUE}└──────────────────────────────────────────────────────────┘${RESET}"
   echo ""
-  read_tty "  ${GRAY}Press Enter to return to ARIXA Manager...${RESET}" >/dev/null
+  printf "%b\n" "${SKY}ARIXA PANEL — Information${RESET}"
+  printf "%b\n" "${MUTED}----------------------------------------${RESET}"
+  printf "%b\n" "${TEXT}Panel     :${RESET} ARIXA VPS HOSTING"
+  printf "%b\n" "${TEXT}Developer :${RESET} ${CYAN}ØG CODES${RESET}"
+  printf "%b\n" "${TEXT}Mode      :${RESET} ${ENV_LABEL}"
+  printf "%b\n" "${TEXT}Port 3000 :${RESET} Private (127.0.0.1 on VPS)"
+  printf "%b\n" "${TEXT}Repo      :${RESET} ${REPO_URL}"
+  printf "%b\n" "${MUTED}----------------------------------------${RESET}"
+  printf "%b\n" "${TEXT}OS        :${RESET} ${os_name}"
+  printf "%b\n" "${TEXT}CPU / RAM :${RESET} ${cpu_cores} cores / ${ram_total}"
+  printf "%b\n" "${TEXT}Disk      :${RESET} ${disk_free}"
+  printf "%b\n" "${TEXT}KVM       :${RESET} ${kvm_state}"
+  printf "%b\n" "${MUTED}----------------------------------------${RESET}"
+  printf "%b\n" "${MUTED}CLI: arixa manager | status | diagnose | restart | backup | update${RESET}"
+  pause_back
 }
 
 main() {
   while true; do
     print_banner
-    printf "%b\n" "  ${WHITE}${BOLD}Select an option:${RESET}"
+    printf "%b\n" "${CYAN}1)${RESET} ${TEXT}Install ARIXA PANEL${RESET}     ${CYAN}4)${RESET} ${TEXT}Restart & Status${RESET}"
+    printf "%b\n" "${CYAN}2)${RESET} ${TEXT}Update ARIXA PANEL${RESET}      ${CYAN}5)${RESET} ${TEXT}Information${RESET}"
+    printf "%b\n" "${CYAN}3)${RESET} ${TEXT}Create / Reset Admin${RESET}    ${CYAN}6)${RESET} ${TEXT}Exit${RESET}"
     echo ""
-    printf "%b\n" "    ${SKY}${BOLD}[1]${RESET}  ${WHITE}Panel Install${RESET}   ${GRAY}- Auto-detect VPS / Docker / CodeSandbox + Auto Node${RESET}"
-    printf "%b\n" "    ${SKY}${BOLD}[2]${RESET}  ${WHITE}Information${RESET}     ${GRAY}- Panel specs, Port 3000 info & Developer (ØG CODES)${RESET}"
-    printf "%b\n" "    ${SKY}${BOLD}[3]${RESET}  ${WHITE}Leave${RESET}           ${GRAY}- Exit ARIXA Manager${RESET}"
-    echo ""
-    printf "%b\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"
-    choice="$(read_tty "  ${SKY}Enter choice [1-3]: ${RESET}")"
 
-    case "${choice}" in
-      1)
-        run_panel_install
-        ;;
-      2)
-        show_information
-        ;;
-      3|q|Q|exit)
+    ask_input "${TEXT}Select [1-6]: ${RESET}"
+    if [[ "${READ_EOF}" -eq 1 && -z "${PROMPT_REPLY}" ]]; then
+      echo ""
+      exit 0
+    fi
+
+    case "${PROMPT_REPLY}" in
+      1) action_install ;;
+      2) action_update ;;
+      3) action_reset_admin ;;
+      4) action_restart_status ;;
+      5) action_info ;;
+      6|q|Q|exit)
         echo ""
-        printf "%b\n\n" "  ${SKY}Exiting ARIXA Manager. Developed by ${WHITE}${BOLD}ØG CODES${RESET}${SKY}.${RESET}"
+        printf "%b\n\n" "${SKY}Goodbye! ARIXA PANEL by ${CYAN}ØG CODES${RESET}"
         exit 0
         ;;
+      "")
+        ;;
       *)
-        printf "\n  %b\n" "${RED}Invalid option '${choice}'. Please choose 1, 2, or 3.${RESET}"
-        sleep 1.2
+        printf "\n%b\n" "${RED}Invalid choice '${PROMPT_REPLY}'. Enter 1 to 6.${RESET}"
+        sleep 1
         ;;
     esac
   done

@@ -238,16 +238,25 @@ export function AdminInstallerSection({
         </div>
 
         {/* Interactive Manager Terminal Preview */}
-        <div className="mt-4 overflow-x-auto rounded-xl border border-blue-900/50 bg-[#020612] p-4 font-mono text-xs leading-relaxed">
-          <p className="font-bold text-blue-400">ARIXA PANEL</p>
-          <p className="text-slate-500">────────────────────────────────────────────────────────</p>
-          <p className="mt-1 text-slate-200">ARIXA VPS HOSTING · Universal Panel & Auto-Node Manager</p>
-          <p className="text-sky-300">Developer: <span className="font-semibold text-white">ØG CODES</span> · Port 3000: Private behind Nginx on VPS</p>
-          <p className="mt-3 text-slate-300">  [1]  Panel Install   <span className="text-slate-500">- Auto-detect VPS / Docker / CodeSandbox + Auto Node</span></p>
-          <p className="text-slate-300">  [2]  Information     <span className="text-slate-500">- Panel specs, Port 3000 privacy & ØG CODES</span></p>
-          <p className="text-slate-300">  [3]  Leave           <span className="text-slate-500">- Exit ARIXA Manager</span></p>
-          <p className="mt-3 text-[11px] text-slate-500">Direct unattended install: <span className="text-slate-400">{directInstallCmd}</span></p>
-          <p className="mt-1 text-[11px] text-slate-500">Docker Compose: <span className="text-slate-400">docker compose up -d --build</span></p>
+        <div className="mt-4 overflow-x-auto rounded-xl border border-blue-900/50 bg-[#1a1a1a] p-5 font-mono text-xs leading-tight">
+          <pre className="text-[#8cb6df] select-none">{` █████╗ ██████╗ ██╗██╗  ██╗ █████╗
+██╔══██╗██╔══██╗██║╚██╗██╔╝██╔══██╗
+███████║██████╔╝██║ ╚███╔╝ ███████║
+██╔══██║██╔══██╗██║ ██╔██╗ ██╔══██║
+██║  ██║██║  ██║██║██╔╝ ██╗██║  ██║
+╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝`}</pre>
+          <p className="mt-1.5 text-[11px] text-neutral-400">  Hosting Panel • Fast VPS Installer</p>
+          <div className="mt-4 grid max-w-md grid-cols-1 gap-x-6 gap-y-1 text-neutral-300 sm:grid-cols-2">
+            <p><span className="text-cyan-400">1)</span> Install ARIXA PANEL</p>
+            <p><span className="text-cyan-400">4)</span> Restart &amp; Status</p>
+            <p><span className="text-cyan-400">2)</span> Update ARIXA PANEL</p>
+            <p><span className="text-cyan-400">5)</span> Information <span className="text-neutral-500">(ØG CODES)</span></p>
+            <p><span className="text-cyan-400">3)</span> Create / Reset Admin</p>
+            <p><span className="text-cyan-400">6)</span> Exit</p>
+          </div>
+          <p className="mt-4 text-neutral-300">Select [1-6]: <span className="inline-block h-3.5 w-2 translate-y-0.5 bg-neutral-400 align-middle" /></p>
+          <p className="mt-4 text-[11px] text-neutral-500">Direct install: <span className="text-neutral-400">{directInstallCmd}</span></p>
+          <p className="mt-1 text-[11px] text-neutral-500">Docker Compose: <span className="text-neutral-400">docker compose up -d --build</span></p>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-6">
