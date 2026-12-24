@@ -41,13 +41,26 @@ Launch the interactive **ARIXA Manager Menu** (`1) Panel Install`, `2) Informati
 bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/manager.sh)
 ```
 
-Or run the unattended single-command installer directly (auto-installs Panel, PostgreSQL, Nginx, KVM/QEMU/libvirt, and the HMAC-linked Node Agent):
+Or run the unattended universal installer directly (auto-detects **Ubuntu VPS**, **Docker**, or **CodeSandbox**):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/install.sh)
 ```
 
-The installer executes 19 automated, idempotent steps: OS detection, CPU virtualization & KVM checks, RAM/disk verification, Node.js, PostgreSQL, KVM/QEMU/libvirt setup, database migration, frontend build, systemd service registration, Nginx validation & reload, UFW firewall configuration, and secure random admin password generation saved to `/root/.arixa-admin-credentials` (`chmod 600`).
+### Private Port 3000 Security (Ubuntu VPS)
+On Ubuntu VPS installs, `PANEL_HOST=127.0.0.1` binds port **3000** exclusively to localhost and UFW blocks external access to `3000/tcp` and `9443/tcp`. Visitors access the panel only through Nginx (`80`/`443`).
+
+### Docker Compose
+Set `PGPASSWORD` in `.env`, then run:
+
+```bash
+docker compose up -d --build
+```
+
+Port `3000` is bound privately to `127.0.0.1:3000` by default.
+
+### CodeSandbox
+Import `https://github.com/avinashboy746/Arixa-vps-panel` into CodeSandbox — `.codesandbox/tasks.json` automatically installs dependencies and launches both the Panel and Node Agent on port `3000`.
 
 ## CLI Commands
 

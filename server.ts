@@ -24,29 +24,31 @@ async function bootstrap() {
   app.use('/api', apiRouter);
 
   const distDir = path.resolve(process.cwd(), 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  const shouldServeStatic = env.nodeEnv === 'production' && fs.existsSync(distIndex);
 
-  if (env.nodeEnv !== 'production' && !fs.existsSync(path.join(distDir, 'index.html'))) {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else if (env.nodeEnv === 'development') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
+  if (shouldServeStatic) {
     app.use(express.static(distDir));
     app.use((req, res, next) => {
       if (req.path.startsWith('/api')) return next();
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(distIndex);
     });
+  } else {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
   }
 
-  app.listen(env.port, '0.0.0.0', () => {
-    console.log(`ARIXA VPS HOSTING panel running on http://0.0.0.0:${env.port}`);
+  app.listen(env.port, env.panelHost, () => {
+    const visibility =
+      env.panelHost === '127.0.0.1' || env.panelHost === 'localhost'
+        ? 'private loopback behind Nginx'
+        : 'container/preview reachable';
+    console.log(
+      `ARIXA VPS HOSTING panel running on http://${env.panelHost}:${env.port} (${visibility})`
+    );
   });
 }
 

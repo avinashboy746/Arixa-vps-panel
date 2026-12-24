@@ -8,6 +8,7 @@ const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 export const env = {
   port: Number(process.env.PORT || 3000),
+  panelHost: (process.env.PANEL_HOST || process.env.HOST || '0.0.0.0').trim(),
   nodeEnv: process.env.NODE_ENV || 'development',
   adminUsername: (process.env.ARIXA_ADMIN_USERNAME || 'admin').trim(),
   adminPasswordOverride: process.env.ARIXA_ADMIN_PASSWORD || '',

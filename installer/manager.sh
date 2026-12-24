@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ARIXA VPS HOSTING - Interactive CLI Manager
+# ARIXA VPS HOSTING - Interactive Universal CLI Manager (VPS + Docker + CodeSandbox)
 # Developed by ØG CODES
 # Usage: bash <(curl -fsSL https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main/installer/manager.sh)
 
@@ -21,6 +21,20 @@ GRAY="\033[38;5;245m"
 GREEN="\033[38;5;48m"
 YELLOW="\033[38;5;220m"
 RED="\033[38;5;203m"
+
+detect_env() {
+  if [[ -n "${CODESANDBOX_SSE:-}${SANDBOX_URL:-}${CODESANDBOX_HOST:-}" ]]; then
+    echo "CodeSandbox"
+  elif [[ -f /.dockerenv ]] || grep -qaE '(docker|containerd|kubepods)' /proc/1/cgroup 2>/dev/null; then
+    echo "Docker Container"
+  elif [[ "$(id -u)" -ne 0 || ! -d /run/systemd/system ]]; then
+    echo "Sandbox / Non-Root"
+  else
+    echo "Ubuntu VPS (systemd)"
+  fi
+}
+
+ENV_LABEL="$(detect_env)"
 
 read_tty() {
   local prompt_text="$1"
@@ -46,30 +60,21 @@ print_banner() {
 ART
   printf "%b" "${RESET}"
   printf "%b\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"
-  printf "%b\n" "  ${WHITE}${BOLD}ARIXA VPS HOSTING${RESET} ${GRAY}· All-in-One Panel & Auto-Node Manager${RESET}"
-  printf "%b\n" "  ${SKY}Developer:${RESET} ${WHITE}${BOLD}ØG CODES${RESET}"
+  printf "%b\n" "  ${WHITE}${BOLD}ARIXA VPS HOSTING${RESET} ${GRAY}· Universal Panel & Auto-Node Manager${RESET}"
+  printf "%b\n" "  ${SKY}Developer:${RESET} ${WHITE}${BOLD}ØG CODES${RESET}  ${GRAY}|${RESET}  ${SKY}Environment:${RESET} ${WHITE}${ENV_LABEL}${RESET}"
   printf "%b\n\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"
 }
 
 run_panel_install() {
   print_banner
-  printf "%b\n\n" "  ${SKY}${BOLD}[1] Panel Install (Panel + DB + KVM + Auto Node Agent)${RESET}"
-
-  if [[ "$(id -u)" -ne 0 ]]; then
-    printf "%b\n" "  ${RED}Error: Please run as root (sudo bash installer/manager.sh).${RESET}"
-    echo ""
-    read_tty "  ${GRAY}Press Enter to return to menu...${RESET}" >/dev/null
-    return
-  fi
+  printf "%b\n\n" "  ${SKY}${BOLD}[1] Panel Install (${ENV_LABEL} · Auto Node Agent · Private Port 3000)${RESET}"
 
   if [[ -n "${SCRIPT_DIR}" && -f "${SCRIPT_DIR}/install.sh" ]]; then
-    printf "%b\n\n" "  ${GRAY}Starting local installer: ${SCRIPT_DIR}/install.sh${RESET}"
     bash "${SCRIPT_DIR}/install.sh"
   elif [[ -f "${INSTALL_DIR}/installer/install.sh" ]]; then
-    printf "%b\n\n" "  ${GRAY}Starting installed updater/installer: ${INSTALL_DIR}/installer/install.sh${RESET}"
     bash "${INSTALL_DIR}/installer/install.sh"
   else
-    printf "%b\n\n" "  ${GRAY}Downloading latest installer from GitHub...${RESET}"
+    printf "%b\n\n" "  ${GRAY}Downloading universal installer from GitHub...${RESET}"
     bash <(curl -fsSL "${REPO_RAW_BASE}/installer/install.sh")
   fi
 
@@ -93,15 +98,16 @@ show_information() {
   ram_total="$(awk '/MemTotal/ {printf "%.1f GB", $2/1024/1024}' /proc/meminfo 2>/dev/null || echo 'N/A')"
   local disk_free
   disk_free="$(df -h / 2>/dev/null | awk 'NR==2 {print $4 " free / " $2 " total"}' || echo 'N/A')"
-  local kvm_state="${YELLOW}Not detected${RESET}"
+  local kvm_state="${YELLOW}Not detected (sandbox/container ok)${RESET}"
   [[ -e /dev/kvm ]] && kvm_state="${GREEN}Available (/dev/kvm)${RESET}"
 
   printf "%b\n" "  ${BLUE}┌──────────────────────────────────────────────────────────┐${RESET}"
   printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Panel Name   :${RESET} ARIXA VPS HOSTING"
   printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Developer    :${RESET} ${SKY}${BOLD}ØG CODES${RESET}"
+  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Environment  :${RESET} ${ENV_LABEL}"
+  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Port 3000    :${RESET} Private (127.0.0.1 behind Nginx on VPS)"
+  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Supported    :${RESET} Ubuntu VPS · Docker · CodeSandbox"
   printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Repository   :${RESET} ${REPO_URL}"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Architecture :${RESET} Admin + Customer + Backend + DB + Auto Node"
-  printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Install Dir  :${RESET} ${INSTALL_DIR}"
   printf "%b\n" "  ${BLUE}├──────────────────────────────────────────────────────────┤${RESET}"
   printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}Server OS    :${RESET} ${os_name}"
   printf "%b\n" "  ${BLUE}│${RESET}  ${WHITE}${BOLD}CPU Cores    :${RESET} ${cpu_cores}"
@@ -121,8 +127,8 @@ main() {
     print_banner
     printf "%b\n" "  ${WHITE}${BOLD}Select an option:${RESET}"
     echo ""
-    printf "%b\n" "    ${SKY}${BOLD}[1]${RESET}  ${WHITE}Panel Install${RESET}   ${GRAY}- Install Panel, DB, KVM & Auto Node Agent${RESET}"
-    printf "%b\n" "    ${SKY}${BOLD}[2]${RESET}  ${WHITE}Information${RESET}     ${GRAY}- Panel details, system specs & Developer (ØG CODES)${RESET}"
+    printf "%b\n" "    ${SKY}${BOLD}[1]${RESET}  ${WHITE}Panel Install${RESET}   ${GRAY}- Auto-detect VPS / Docker / CodeSandbox + Auto Node${RESET}"
+    printf "%b\n" "    ${SKY}${BOLD}[2]${RESET}  ${WHITE}Information${RESET}     ${GRAY}- Panel specs, Port 3000 info & Developer (ØG CODES)${RESET}"
     printf "%b\n" "    ${SKY}${BOLD}[3]${RESET}  ${WHITE}Leave${RESET}           ${GRAY}- Exit ARIXA Manager${RESET}"
     echo ""
     printf "%b\n" "${INDIGO}  ────────────────────────────────────────────────────────────${RESET}"

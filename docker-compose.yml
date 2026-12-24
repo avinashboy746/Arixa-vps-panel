@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-arixa_vps}
+      POSTGRES_USER: ${PGUSER:-arixa_app}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD in .env before running docker compose}
+    volumes:
+      - arixa_pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  arixa-panel:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PANEL_HOST: 0.0.0.0
+      PORT: 3000
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-arixa_vps}
+      PGUSER: ${PGUSER:-arixa_app}
+      PGPASSWORD: ${PGPASSWORD}
+      ARIXA_ADMIN_USERNAME: ${ARIXA_ADMIN_USERNAME:-admin}
+      ARIXA_ADMIN_PASSWORD: ${ARIXA_ADMIN_PASSWORD:-}
+      NODE_AGENT_HOST: 127.0.0.1
+      NODE_AGENT_PORT: 9443
+      NODE_AGENT_SECRET: ${NODE_AGENT_SECRET:-}
+      ARIXA_SESSION_SECRET: ${ARIXA_SESSION_SECRET:-}
+    # Bound privately to 127.0.0.1:3000 by default (use Nginx/reverse proxy publicly)
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - arixa_data:/app/data
+
+volumes:
+  arixa_pgdata:
+  arixa_data:

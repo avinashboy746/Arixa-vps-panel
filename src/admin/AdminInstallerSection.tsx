@@ -206,12 +206,11 @@ export function AdminInstallerSection({
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-3">
           {[
-            { step: '01. Panel & DB', desc: 'Express UI, API & PostgreSQL' },
-            { step: '02. Virtualization', desc: 'KVM, QEMU & libvirt setup' },
-            { step: '03. Auto Node', desc: 'arixa-agent starts & links' },
-            { step: '04. Health Check', desc: 'HMAC handshake verified' },
+            { step: 'Ubuntu VPS (Auto)', desc: 'Private 127.0.0.1:3000 behind Nginx + UFW, PG, KVM & Auto Node' },
+            { step: 'Docker Compose', desc: 'docker compose up -d --build (private 127.0.0.1:3000 + PG 16)' },
+            { step: 'CodeSandbox', desc: 'Imports .codesandbox/tasks.json & boots Panel + Node on 3000' },
           ].map((item) => (
             <div key={item.step} className="rounded-lg border border-blue-900/40 bg-[#050d22]/85 px-3.5 py-2.5">
               <p className="font-medium text-sky-300">{item.step}</p>
@@ -241,13 +240,14 @@ export function AdminInstallerSection({
         {/* Interactive Manager Terminal Preview */}
         <div className="mt-4 overflow-x-auto rounded-xl border border-blue-900/50 bg-[#020612] p-4 font-mono text-xs leading-relaxed">
           <p className="font-bold text-blue-400">ARIXA PANEL</p>
-          <p className="text-slate-500">──────────────────────────────────────────────</p>
-          <p className="mt-1 text-slate-200">ARIXA VPS HOSTING · All-in-One Manager</p>
-          <p className="text-sky-300">Developer: <span className="font-semibold text-white">ØG CODES</span></p>
-          <p className="mt-3 text-slate-300">  [1]  Panel Install   <span className="text-slate-500">- Install Panel, DB, KVM & Auto Node</span></p>
-          <p className="text-slate-300">  [2]  Information     <span className="text-slate-500">- Panel info, specs & ØG CODES</span></p>
+          <p className="text-slate-500">────────────────────────────────────────────────────────</p>
+          <p className="mt-1 text-slate-200">ARIXA VPS HOSTING · Universal Panel & Auto-Node Manager</p>
+          <p className="text-sky-300">Developer: <span className="font-semibold text-white">ØG CODES</span> · Port 3000: Private behind Nginx on VPS</p>
+          <p className="mt-3 text-slate-300">  [1]  Panel Install   <span className="text-slate-500">- Auto-detect VPS / Docker / CodeSandbox + Auto Node</span></p>
+          <p className="text-slate-300">  [2]  Information     <span className="text-slate-500">- Panel specs, Port 3000 privacy & ØG CODES</span></p>
           <p className="text-slate-300">  [3]  Leave           <span className="text-slate-500">- Exit ARIXA Manager</span></p>
           <p className="mt-3 text-[11px] text-slate-500">Direct unattended install: <span className="text-slate-400">{directInstallCmd}</span></p>
+          <p className="mt-1 text-[11px] text-slate-500">Docker Compose: <span className="text-slate-400">docker compose up -d --build</span></p>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-blue-900/35 pt-4 text-xs sm:grid-cols-6">
