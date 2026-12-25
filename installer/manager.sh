@@ -8,8 +8,12 @@
 
 set -u
 
-REPO_RAW_BASE="https://raw.githubusercontent.com/avinashboy746/Arixa-vps-panel/main"
-REPO_URL="https://github.com/avinashboy746/Arixa-vps-panel"
+REPO_URL="${ARIXA_REPO_URL:-https://github.com/avinashboy746/Arixa-vps-panel}"
+REPO_BRANCH="${ARIXA_BRANCH:-main}"
+REPO_PATH="${REPO_URL#https://github.com/}"
+REPO_PATH="${REPO_PATH%.git}"
+REPO_RAW_BASE="https://raw.githubusercontent.com/${REPO_PATH}/${REPO_BRANCH}"
+PANEL_PORT="${ARIXA_PORT:-3000}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
 
 # Safely detect if a real controlling TTY can actually be opened (avoids ENXIO in Docker/CodeSandbox)
@@ -139,7 +143,10 @@ detect_env() {
 }
 
 ENV_LABEL="$(detect_env)"
-if [[ "${ENV_LABEL}" == "Ubuntu VPS" ]]; then
+if [[ -n "${ARIXA_INSTALL_DIR:-}" ]]; then
+  INSTALL_DIR="${ARIXA_INSTALL_DIR}"
+  CRED_FILE="${INSTALL_DIR}/.arixa-admin-credentials"
+elif [[ "${ENV_LABEL}" == "Ubuntu VPS" ]]; then
   INSTALL_DIR="/opt/arixa-vps"
   CRED_FILE="/root/.arixa-admin-credentials"
 else

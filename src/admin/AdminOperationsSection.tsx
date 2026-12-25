@@ -4,6 +4,7 @@ import { apiRequest } from '../api.ts';
 import { Modal } from '../components/Modal.tsx';
 import { StatusText } from '../components/StatusText.tsx';
 import type { AdminOverviewData, TicketItem } from '../types.ts';
+import { AdminDiscordSettingsCard } from './AdminDiscordSettingsCard.tsx';
 
 interface AdminOperationsSectionProps {
   mode: 'customers' | 'orders' | 'payments' | 'tickets' | 'settings' | 'logs';
@@ -384,70 +385,74 @@ export function AdminOperationsSection({
 
   if (mode === 'settings') {
     return (
-      <form onSubmit={handleSaveSettings} className="arixa-glass rounded-xl p-6 space-y-6">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Name</label>
-            <input type="text" value={settingsForm.panelName} onChange={(e) => setSettingsForm({ ...settingsForm, panelName: e.target.value })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 text-sm text-white" />
+      <div className="space-y-6">
+        <form onSubmit={handleSaveSettings} className="arixa-glass arixa-accent-top rounded-2xl p-6 space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Name</label>
+              <input type="text" value={settingsForm.panelName} onChange={(e) => setSettingsForm({ ...settingsForm, panelName: e.target.value })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Domain</label>
+              <input type="text" value={settingsForm.panelDomain} onChange={(e) => setSettingsForm({ ...settingsForm, panelDomain: e.target.value })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Support Email</label>
+              <input type="email" value={settingsForm.supportEmail} onChange={(e) => setSettingsForm({ ...settingsForm, supportEmail: e.target.value })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Default SSH Port</label>
+              <input type="number" value={settingsForm.defaultSshPort} onChange={(e) => setSettingsForm({ ...settingsForm, defaultSshPort: Number(e.target.value) })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Host Reserved RAM (MB)</label>
+              <input type="number" step={256} value={settingsForm.hostReservedRamMb} onChange={(e) => setSettingsForm({ ...settingsForm, hostReservedRamMb: Number(e.target.value) })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Reserved RAM (MB)</label>
+              <input type="number" step={256} value={settingsForm.panelReservedRamMb} onChange={(e) => setSettingsForm({ ...settingsForm, panelReservedRamMb: Number(e.target.value) })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Backup Schedule</label>
+              <input type="text" value={settingsForm.backupSchedule} onChange={(e) => setSettingsForm({ ...settingsForm, backupSchedule: e.target.value })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Backup Retention (Days)</label>
+              <input type="number" value={settingsForm.backupRetentionDays} onChange={(e) => setSettingsForm({ ...settingsForm, backupRetentionDays: Number(e.target.value) })} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Domain</label>
-            <input type="text" value={settingsForm.panelDomain} onChange={(e) => setSettingsForm({ ...settingsForm, panelDomain: e.target.value })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Support Email</label>
-            <input type="email" value={settingsForm.supportEmail} onChange={(e) => setSettingsForm({ ...settingsForm, supportEmail: e.target.value })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Default SSH Port</label>
-            <input type="number" value={settingsForm.defaultSshPort} onChange={(e) => setSettingsForm({ ...settingsForm, defaultSshPort: Number(e.target.value) })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Host Reserved RAM (MB)</label>
-            <input type="number" step={256} value={settingsForm.hostReservedRamMb} onChange={(e) => setSettingsForm({ ...settingsForm, hostReservedRamMb: Number(e.target.value) })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Panel Reserved RAM (MB)</label>
-            <input type="number" step={256} value={settingsForm.panelReservedRamMb} onChange={(e) => setSettingsForm({ ...settingsForm, panelReservedRamMb: Number(e.target.value) })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Backup Schedule</label>
-            <input type="text" value={settingsForm.backupSchedule} onChange={(e) => setSettingsForm({ ...settingsForm, backupSchedule: e.target.value })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Backup Retention (Days)</label>
-            <input type="number" value={settingsForm.backupRetentionDays} onChange={(e) => setSettingsForm({ ...settingsForm, backupRetentionDays: Number(e.target.value) })} className="w-full rounded-lg border border-blue-900/50 bg-[#050c20] px-3 py-2 font-mono text-sm text-white" />
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-3 border-t border-blue-900/40 pt-5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-          {[
-            { key: 'allowCustomerRegistration', label: 'Allow customer registration' },
-            { key: 'maintenanceMode', label: 'Maintenance mode' },
-            { key: 'sslEnabled', label: 'Automated HTTPS / TLS' },
-            { key: 'firewallEnabled', label: 'UFW firewall enforced' },
-          ].map((item) => {
-            const k = item.key as keyof typeof settingsForm;
-            return (
-              <label key={item.key} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-blue-900/40 bg-[#050d22] px-3.5 py-2.5 text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={Boolean(settingsForm[k])}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, [k]: e.target.checked })}
-                  className="h-4 w-4 accent-blue-500"
-                />
-                <span>{item.label}</span>
-              </label>
-            );
-          })}
-        </div>
+          <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            {[
+              { key: 'allowCustomerRegistration', label: 'Allow customer registration' },
+              { key: 'maintenanceMode', label: 'Maintenance mode' },
+              { key: 'sslEnabled', label: 'Automated HTTPS / TLS' },
+              { key: 'firewallEnabled', label: 'UFW firewall enforced' },
+            ].map((item) => {
+              const k = item.key as keyof typeof settingsForm;
+              return (
+                <label key={item.key} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-black/35 px-3.5 py-2.5 text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settingsForm[k])}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, [k]: e.target.checked })}
+                    className="h-4 w-4 accent-emerald-500"
+                  />
+                  <span>{item.label}</span>
+                </label>
+              );
+            })}
+          </div>
 
-        <div className="flex justify-end">
-          <button type="submit" disabled={savingSettings} className="arixa-gradient-btn rounded-lg px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
-            {savingSettings ? 'Saving...' : 'Save System Settings'}
-          </button>
-        </div>
-      </form>
+          <div className="flex justify-end">
+            <button type="submit" disabled={savingSettings} className="arixa-gradient-btn rounded-lg px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
+              {savingSettings ? 'Saving...' : 'Save System Settings'}
+            </button>
+          </div>
+        </form>
+
+        <AdminDiscordSettingsCard onToast={onToast} />
+      </div>
     );
   }
 

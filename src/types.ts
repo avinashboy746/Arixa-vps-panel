@@ -161,9 +161,40 @@ export interface BrandingSettings {
   bannerOverlayOpacity: number;
   panelBgImageUrl: string;
   panelBgOpacity: number;
-  accentTheme: 'sapphire' | 'indigo' | 'cyan';
+  accentTheme: 'sapphire' | 'emerald' | 'amethyst' | 'obsidian' | 'cyan';
   showBannerOnDashboard: boolean;
   showBannerOnCustomer: boolean;
+}
+
+export interface InstallerConfig {
+  repoUrl: string;
+  branch: string;
+  installDir: string;
+  panelPort: number;
+  publicDomain: string;
+  targetMode: 'auto' | 'vps' | 'docker' | 'codesandbox';
+}
+
+export interface DiscordPublicSettings {
+  enabled: boolean;
+  clientId: string;
+  guildId: string;
+  botStatusLabel: string;
+  notifyOnVpsAction: boolean;
+  notifyOnLogin: boolean;
+  hasBotToken: boolean;
+  botTokenMask: string;
+  hasClientSecret: boolean;
+  clientSecretMask: string;
+  hasWebhookUrl: boolean;
+  webhookMask: string;
+  redirectUri: string;
+  envOverrides: {
+    clientId: boolean;
+    clientSecret: boolean;
+    botToken: boolean;
+    webhookUrl: boolean;
+  };
 }
 
 export interface SystemSettings {
@@ -181,6 +212,7 @@ export interface SystemSettings {
   firewallEnabled: boolean;
   nodeAgentEndpoint: string;
   branding: BrandingSettings;
+  installerConfig: InstallerConfig;
 }
 
 export interface ActivityLog {

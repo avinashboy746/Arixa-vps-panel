@@ -33,6 +33,12 @@ export const env = {
   },
   hostReservedRamMb: Number(process.env.HOST_RESERVED_RAM_MB || 2048),
   panelReservedRamMb: Number(process.env.PANEL_RESERVED_RAM_MB || 1024),
+  discord: {
+    clientId: (process.env.DISCORD_CLIENT_ID || '').trim(),
+    clientSecret: (process.env.DISCORD_CLIENT_SECRET || '').trim(),
+    botToken: (process.env.DISCORD_BOT_TOKEN || '').trim(),
+    webhookUrl: (process.env.DISCORD_WEBHOOK_URL || '').trim(),
+  },
   isPostgresConfigured(): boolean {
     return Boolean(this.pg.host && this.pg.database && this.pg.user && this.pg.password);
   },

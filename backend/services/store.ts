@@ -151,9 +151,51 @@ export interface BrandingSettings {
   bannerOverlayOpacity: number;
   panelBgImageUrl: string;
   panelBgOpacity: number;
-  accentTheme: 'sapphire' | 'indigo' | 'cyan';
+  accentTheme: 'sapphire' | 'emerald' | 'amethyst' | 'obsidian' | 'cyan';
   showBannerOnDashboard: boolean;
   showBannerOnCustomer: boolean;
+}
+
+export interface InstallerConfig {
+  repoUrl: string;
+  branch: string;
+  installDir: string;
+  panelPort: number;
+  publicDomain: string;
+  targetMode: 'auto' | 'vps' | 'docker' | 'codesandbox';
+}
+
+export interface DiscordPublicSettings {
+  enabled: boolean;
+  clientId: string;
+  guildId: string;
+  botStatusLabel: string;
+  notifyOnVpsAction: boolean;
+  notifyOnLogin: boolean;
+  hasBotToken: boolean;
+  botTokenMask: string;
+  hasClientSecret: boolean;
+  clientSecretMask: string;
+  hasWebhookUrl: boolean;
+  webhookMask: string;
+  envOverrides: {
+    clientId: boolean;
+    clientSecret: boolean;
+    botToken: boolean;
+    webhookUrl: boolean;
+  };
+}
+
+export interface DiscordSecretRecord {
+  enabled: boolean;
+  clientId: string;
+  clientSecret: string;
+  botToken: string;
+  guildId: string;
+  webhookUrl: string;
+  botStatusLabel: string;
+  notifyOnVpsAction: boolean;
+  notifyOnLogin: boolean;
 }
 
 export interface SystemSettings {
@@ -171,21 +213,43 @@ export interface SystemSettings {
   firewallEnabled: boolean;
   nodeAgentEndpoint: string;
   branding: BrandingSettings;
+  installerConfig: InstallerConfig;
 }
 
 export const DEFAULT_BRANDING: BrandingSettings = {
   brandTitle: 'ARIXA',
-  brandSubtitle: 'Cloud VPS Control',
+  brandSubtitle: 'Cloud VPS & Game Hosting',
   customLogoUrl: '',
   bannerImageUrl: '/src/assets/images/arixa_datacenter_hero_1798127901726.jpg',
-  bannerTitle: 'ARIXA VPS Control Center',
-  bannerSubtitle: 'Single-node KVM hypervisor, automated provisioning, and integrated Node Agent.',
-  bannerOverlayOpacity: 58,
+  bannerTitle: 'ARIXA Control Center',
+  bannerSubtitle: 'Lavish single-node KVM hypervisor, instant server controls, Discord bot integration, and automated Node Agent.',
+  bannerOverlayOpacity: 54,
   panelBgImageUrl: '',
-  panelBgOpacity: 18,
-  accentTheme: 'sapphire',
+  panelBgOpacity: 16,
+  accentTheme: 'emerald',
   showBannerOnDashboard: true,
   showBannerOnCustomer: true,
+};
+
+export const DEFAULT_INSTALLER_CONFIG: InstallerConfig = {
+  repoUrl: 'https://github.com/avinashboy746/Arixa-vps-panel',
+  branch: 'main',
+  installDir: '/opt/arixa-vps',
+  panelPort: 3000,
+  publicDomain: '',
+  targetMode: 'auto',
+};
+
+export const DEFAULT_DISCORD_SECRETS: DiscordSecretRecord = {
+  enabled: false,
+  clientId: '',
+  clientSecret: '',
+  botToken: '',
+  guildId: '',
+  webhookUrl: '',
+  botStatusLabel: 'ARIXA Hosting',
+  notifyOnVpsAction: true,
+  notifyOnLogin: false,
 };
 
 export interface ActivityLogRecord {
@@ -230,6 +294,7 @@ export interface StoreState {
   payments: PaymentRecord[];
   tickets: TicketRecord[];
   settings: SystemSettings;
+  discordSecrets: DiscordSecretRecord;
   activityLogs: ActivityLogRecord[];
   errorEvents: ErrorEventRecord[];
   telemetry: TelemetryPoint[];
@@ -634,7 +699,9 @@ function createInitialState(): StoreState {
       firewallEnabled: true,
       nodeAgentEndpoint: `http://${env.nodeAgent.host}:${env.nodeAgent.port}`,
       branding: { ...DEFAULT_BRANDING },
+      installerConfig: { ...DEFAULT_INSTALLER_CONFIG },
     },
+    discordSecrets: { ...DEFAULT_DISCORD_SECRETS },
     activityLogs: [
       { id: 'log_1', actorId: 'system', actorName: 'Node Agent', actorRole: 'system', action: 'HEARTBEAT_OK', target: 'ax-lon-01', detail: 'KVM host capacity synchronized (64 GB RAM, 32 vCPU, 1.6 TB NVMe).', createdAt: now },
       { id: 'log_2', actorId: 'usr_admin', actorName: 'System Administrator', actorRole: 'admin', action: 'VPS_SUSPEND', target: 'worker-finpulse-02', detail: 'Suspended due to overdue invoice ARX-2026-1045.', createdAt: isoDaysAgo(3) },
@@ -691,6 +758,16 @@ export function loadStore(): StoreState {
         parsed.settings.branding = { ...DEFAULT_BRANDING };
       } else {
         parsed.settings.branding = { ...DEFAULT_BRANDING, ...parsed.settings.branding };
+      }
+      if (!parsed.settings.installerConfig) {
+        parsed.settings.installerConfig = { ...DEFAULT_INSTALLER_CONFIG };
+      } else {
+        parsed.settings.installerConfig = { ...DEFAULT_INSTALLER_CONFIG, ...parsed.settings.installerConfig };
+      }
+      if (!parsed.discordSecrets) {
+        parsed.discordSecrets = { ...DEFAULT_DISCORD_SECRETS };
+      } else {
+        parsed.discordSecrets = { ...DEFAULT_DISCORD_SECRETS, ...parsed.discordSecrets };
       }
       cachedState = parsed;
       return cachedState;

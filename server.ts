@@ -1,14 +1,17 @@
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { env } from './backend/config/env.ts';
+import { handleDiscordCallback } from './backend/controllers/panelController.ts';
 import { apiRouter } from './backend/routes/api.ts';
 
 async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '6mb' }));
+  app.use(cookieParser());
 
   // Basic security headers (no X-Frame-Options to remain compatible with preview iframe)
   app.use((_req, res, next) => {
@@ -20,6 +23,9 @@ async function bootstrap() {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'arixa-vps-panel', timestamp: new Date().toISOString() });
   });
+
+  // Discord OAuth2 callback routes (register both with and without trailing slash)
+  app.get(['/auth/callback', '/auth/callback/'], handleDiscordCallback);
 
   app.use('/api', apiRouter);
 

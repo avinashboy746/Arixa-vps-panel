@@ -113,9 +113,9 @@ export function AdminPanel({
   const branding = data.settings.branding;
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#050c20]/95 border-r border-blue-900/40 backdrop-blur-md">
+    <div className="flex h-full flex-col justify-between bg-black/45 border-r border-white/10 backdrop-blur-xl">
       <div>
-        <div className="flex items-center justify-between px-5 py-5 border-b border-blue-900/35">
+        <div className="flex items-center justify-between px-5 py-5 border-b border-white/10">
           <BrandLogo title={branding?.brandTitle || 'ARIXA'} logoUrl={branding?.customLogoUrl || ''} />
           <button
             type="button"
@@ -130,7 +130,7 @@ export function AdminPanel({
         <nav className="max-h-[calc(100vh-190px)] overflow-y-auto px-3 py-4 space-y-5">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="mb-1.5 px-3 text-[11px] font-medium text-slate-500">{group.label}</p>
+              <p className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-slate-500">{group.label}</p>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -140,13 +140,25 @@ export function AdminPanel({
                       key={item.id}
                       type="button"
                       onClick={() => selectTab(item.id)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                      style={
                         active
-                          ? 'bg-gradient-to-r from-blue-600/30 to-indigo-600/20 text-white border border-blue-500/30'
-                          : 'text-slate-400 hover:bg-blue-950/50 hover:text-slate-100 border border-transparent'
+                          ? {
+                              background: 'linear-gradient(90deg, var(--arixa-radial-a) 0%, transparent 100%)',
+                              borderColor: 'var(--arixa-card-border)',
+                              boxShadow: 'inset 3px 0 0 0 var(--arixa-accent-start)',
+                            }
+                          : undefined
+                      }
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all whitespace-nowrap border ${
+                        active
+                          ? 'text-white'
+                          : 'text-slate-400 hover:bg-white/5 hover:text-slate-100 border-transparent'
                       }`}
                     >
-                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-sky-300' : 'text-slate-500'}`} />
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        style={active ? { color: 'var(--arixa-accent-text)' } : undefined}
+                      />
                       <span className="truncate">{item.label}</span>
                     </button>
                   );
@@ -199,12 +211,12 @@ export function AdminPanel({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-blue-900/40 bg-[#060e24]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-white/10 bg-black/35 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-slate-300 hover:bg-blue-950/70 lg:hidden"
+              className="rounded-lg p-2 text-slate-300 hover:bg-white/10 lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />

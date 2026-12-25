@@ -33,7 +33,7 @@ export function AdminOverviewSection({
     <div className="space-y-6">
       {/* Custom Hero Banner */}
       {branding?.showBannerOnDashboard !== false && (
-        <div className="arixa-glass relative overflow-hidden rounded-2xl">
+        <div className="arixa-glass arixa-accent-top relative overflow-hidden rounded-2xl">
           {branding?.bannerImageUrl && (
             <img
               src={branding.bannerImageUrl}
@@ -46,17 +46,17 @@ export function AdminOverviewSection({
             className="absolute inset-0"
             style={{
               background: branding?.bannerImageUrl
-                ? `linear-gradient(100deg, rgba(3,8,24,${Math.max(0.55, (branding.bannerOverlayOpacity ?? 58) / 100)}) 0%, rgba(8,21,56,${Math.min(0.95, (branding.bannerOverlayOpacity ?? 58) / 100 + 0.12)}) 100%)`
-                : 'linear-gradient(115deg, #07163b 0%, #0d245a 55%, #1d1e5a 100%)',
+                ? `linear-gradient(100deg, rgba(4,9,13,${Math.max(0.55, (branding.bannerOverlayOpacity ?? 54) / 100)}) 0%, rgba(9,17,24,${Math.min(0.95, (branding.bannerOverlayOpacity ?? 54) / 100 + 0.14)}) 100%)`
+                : 'linear-gradient(115deg, #06141a 0%, #09212a 55%, #0c2b2f 100%)',
             }}
           />
           <div className="relative z-10 flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium text-sky-300">
-                {branding?.brandSubtitle || 'Cloud VPS Control'} · Node {data.nodes[0]?.name || 'ax-lon-01'}
+              <p className="text-xs font-medium" style={{ color: 'var(--arixa-accent-text)' }}>
+                {branding?.brandSubtitle || 'Cloud VPS & Game Hosting'} · Node {data.nodes[0]?.name || 'ax-lon-01'}
               </p>
               <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
-                {branding?.bannerTitle || 'ARIXA VPS Control Center'}
+                {branding?.bannerTitle || 'ARIXA Control Center'}
               </h2>
               <p className="mt-2 text-sm text-slate-200/90">
                 {branding?.bannerSubtitle ||
@@ -67,10 +67,10 @@ export function AdminOverviewSection({
               <button
                 type="button"
                 onClick={() => onNavigate('branding')}
-                className="inline-flex items-center gap-2 rounded-lg border border-blue-300/30 bg-[#071333]/75 px-4 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-sm transition-colors hover:bg-blue-900/60 whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/45 px-4 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-sm transition-all hover:bg-white/15 whitespace-nowrap"
               >
-                <Palette className="h-3.5 w-3.5 text-sky-300" />
-                <span>Customize Banner & Logo</span>
+                <Palette className="h-3.5 w-3.5" style={{ color: 'var(--arixa-accent-text)' }} />
+                <span>Customize Banner & Theme</span>
               </button>
               <button
                 type="button"
@@ -87,35 +87,35 @@ export function AdminOverviewSection({
 
       {/* Primary KPI Row */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="arixa-glass rounded-xl p-5">
+        <div className="arixa-glass arixa-accent-top arixa-fade-slide rounded-xl p-5 hover:-translate-y-0.5">
           <p className="text-xs text-slate-400">Total Customers</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
             {metrics.totalCustomers}
           </p>
           <p className="mt-1 text-xs text-slate-400">Registered accounts</p>
         </div>
-        <div className="arixa-glass rounded-xl p-5">
+        <div className="arixa-glass arixa-accent-top arixa-fade-slide rounded-xl p-5 hover:-translate-y-0.5" style={{ animationDelay: '50ms' }}>
           <p className="text-xs text-slate-400">Total VPS</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
             {metrics.totalVps}
           </p>
           <p className="mt-1 text-xs text-slate-400">Provisioned guests</p>
         </div>
-        <div className="arixa-glass rounded-xl p-5">
+        <div className="arixa-glass arixa-accent-top arixa-fade-slide rounded-xl p-5 hover:-translate-y-0.5" style={{ animationDelay: '100ms' }}>
           <p className="text-xs text-slate-400">Active VPS</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-300">
             {metrics.activeVps}
           </p>
           <p className="mt-1 text-xs text-slate-400">Running on KVM</p>
         </div>
-        <div className="arixa-glass rounded-xl p-5">
+        <div className="arixa-glass arixa-accent-top arixa-fade-slide rounded-xl p-5 hover:-translate-y-0.5" style={{ animationDelay: '150ms' }}>
           <p className="text-xs text-slate-400">Offline VPS</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-200">
             {metrics.offlineVps}
           </p>
           <p className="mt-1 text-xs text-slate-400">Powered down</p>
         </div>
-        <div className="arixa-glass col-span-2 rounded-xl p-5 lg:col-span-1">
+        <div className="arixa-glass arixa-accent-top arixa-fade-slide col-span-2 rounded-xl p-5 hover:-translate-y-0.5 lg:col-span-1" style={{ animationDelay: '200ms' }}>
           <p className="text-xs text-slate-400">Suspended VPS</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-rose-300">
             {metrics.suspendedVps}

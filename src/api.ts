@@ -45,23 +45,3 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
   return data as T;
 }
-
-export async function downloadPackageArchive(): Promise<void> {
-  const headers: Record<string, string> = {};
-  if (memoryToken) {
-    headers.Authorization = `Bearer ${memoryToken}`;
-  }
-  const res = await fetch('/api/package/download', { headers });
-  if (!res.ok) {
-    throw new ApiError('Unable to download installation package.', res.status);
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'arixa-vps-panel.zip';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}

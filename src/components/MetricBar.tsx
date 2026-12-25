@@ -23,9 +23,9 @@ export function MetricBar({ label, valueLabel, percent, tone = 'blue' }: MetricB
         <span className="text-slate-300">{label}</span>
         <span className="font-mono tabular-nums text-slate-200">{valueLabel}</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[#09132b]">
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/45 ring-1 ring-white/10">
         <div
-          className={`h-full rounded-full bg-gradient-to-r ${TONE_CLASS[resolvedTone]} transition-transform duration-300 origin-left`}
+          className={`h-full rounded-full bg-gradient-to-r ${TONE_CLASS[resolvedTone]} transition-all duration-500 ease-out shadow-sm`}
           style={{ width: `${clamped}%` }}
         />
       </div>

@@ -8,6 +8,19 @@ import {
   signSessionToken,
   verifyPassword,
 } from '../middleware/auth.ts';
+import {
+  consumeBridgeSession,
+  consumeOAuthState,
+  createBridgeSession,
+  createOAuthState,
+  getDiscordRedirectUri,
+  getExpectedOrigin,
+  isValidDiscordWebhookUrl,
+  maskSecret,
+  renderOAuthCallbackHtml,
+  SESSION_COOKIE_NAME,
+  STATE_COOKIE_NAME,
+} from '../services/discordOAuth.ts';
 import { ArixaDomainError, ERROR_CATALOG, type ArixaErrorCode } from '../services/errors.ts';
 import { runHostDiagnostics } from '../services/nodeAgentClient.ts';
 import {
@@ -18,6 +31,8 @@ import {
 import {
   computeNodeCapacity,
   DEFAULT_BRANDING,
+  DEFAULT_DISCORD_SECRETS,
+  DEFAULT_INSTALLER_CONFIG,
   getStoreMode,
   loadStore,
   OS_TEMPLATES,
@@ -80,8 +95,50 @@ function isAdminSetupRequired(state: StoreState): boolean {
 
 // ── Public Auth & Bootstrap ──────────────────────────────────────────
 
+function getEffectiveDiscordConfig(state: StoreState) {
+  const saved = state.discordSecrets || DEFAULT_DISCORD_SECRETS;
+  return {
+    enabled: saved.enabled || Boolean(env.discord.clientId && env.discord.clientSecret),
+    clientId: env.discord.clientId || saved.clientId,
+    clientSecret: env.discord.clientSecret || saved.clientSecret,
+    botToken: env.discord.botToken || saved.botToken,
+    webhookUrl: env.discord.webhookUrl || saved.webhookUrl,
+    guildId: saved.guildId,
+    botStatusLabel: saved.botStatusLabel || 'ARIXA Hosting',
+    notifyOnVpsAction: saved.notifyOnVpsAction,
+    notifyOnLogin: saved.notifyOnLogin,
+    envOverrides: {
+      clientId: Boolean(env.discord.clientId),
+      clientSecret: Boolean(env.discord.clientSecret),
+      botToken: Boolean(env.discord.botToken),
+      webhookUrl: Boolean(env.discord.webhookUrl),
+    },
+  };
+}
+
+function toPublicDiscordSettings(state: StoreState) {
+  const eff = getEffectiveDiscordConfig(state);
+  return {
+    enabled: eff.enabled,
+    clientId: eff.clientId,
+    guildId: eff.guildId,
+    botStatusLabel: eff.botStatusLabel,
+    notifyOnVpsAction: eff.notifyOnVpsAction,
+    notifyOnLogin: eff.notifyOnLogin,
+    hasBotToken: Boolean(eff.botToken),
+    botTokenMask: maskSecret(eff.botToken),
+    hasClientSecret: Boolean(eff.clientSecret),
+    clientSecretMask: maskSecret(eff.clientSecret),
+    hasWebhookUrl: Boolean(eff.webhookUrl),
+    webhookMask: eff.webhookUrl ? `https://discord.com/.../${eff.webhookUrl.slice(-6)}` : '',
+    redirectUri: getDiscordRedirectUri(),
+    envOverrides: eff.envOverrides,
+  };
+}
+
 export function getAuthStatus(_req: Request, res: Response): void {
   const state = loadStore();
+  const discord = getEffectiveDiscordConfig(state);
   res.json({
     setupRequired: isAdminSetupRequired(state),
     adminUsername: env.adminUsername,
@@ -89,6 +146,9 @@ export function getAuthStatus(_req: Request, res: Response): void {
     allowCustomerRegistration: state.settings.allowCustomerRegistration,
     storeMode: getStoreMode(),
     branding: state.settings.branding || DEFAULT_BRANDING,
+    discordEnabled: discord.enabled,
+    discordConfigured: Boolean(discord.clientId && discord.clientSecret),
+    discordRedirectUri: getDiscordRedirectUri(),
   });
 }
 
@@ -1060,7 +1120,7 @@ const brandingSchema = z.object({
   bannerOverlayOpacity: z.number().min(15).max(90).optional(),
   panelBgImageUrl: z.string().max(2_500_000).refine(isSafeImageRef, 'Invalid background URL or image format (PNG/JPG/WebP/GIF only).').optional(),
   panelBgOpacity: z.number().min(0).max(55).optional(),
-  accentTheme: z.enum(['sapphire', 'indigo', 'cyan']).optional(),
+  accentTheme: z.enum(['sapphire', 'emerald', 'amethyst', 'obsidian', 'cyan']).optional(),
   showBannerOnDashboard: z.boolean().optional(),
   showBannerOnCustomer: z.boolean().optional(),
   reset: z.boolean().optional(),
@@ -1092,10 +1152,374 @@ export function updateBranding(req: AuthenticatedRequest, res: Response): void {
     'admin',
     'BRANDING_UPDATE',
     'Panel Appearance',
-    parsed.data.reset ? 'Reset panel branding to default dark-navy preset.' : 'Updated custom logo, banner background, or theme.'
+    parsed.data.reset ? 'Reset panel branding to default theme preset.' : 'Updated custom logo, banner background, or theme.'
   );
   saveStore(state);
   res.json({ branding: state.settings.branding });
+}
+
+// ── Custom Installer Configuration ──────────────────────────────────
+
+const installerConfigSchema = z.object({
+  repoUrl: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((val) => {
+      try {
+        const u = new URL(val);
+        return u.protocol === 'https:' && /^[A-Za-z0-9._-]+$/.test(u.hostname);
+      } catch {
+        return false;
+      }
+    }, 'Repo URL must be a valid https:// URL.'),
+  branch: z.string().trim().regex(/^[A-Za-z0-9._/-]{1,64}$/, 'Invalid branch name.'),
+  installDir: z.string().trim().regex(/^\/[A-Za-z0-9._/-]{1,96}$/, 'Install directory must start with /'),
+  panelPort: z.number().int().min(1024).max(65535),
+  publicDomain: z.string().trim().max(120).regex(/^([A-Za-z0-9.-]*)$/, 'Invalid domain or IP.'),
+  targetMode: z.enum(['auto', 'vps', 'docker', 'codesandbox']),
+  reset: z.boolean().optional(),
+});
+
+export function updateInstallerConfig(req: AuthenticatedRequest, res: Response): void {
+  const state = loadStore();
+  if (req.body?.reset === true) {
+    state.settings.installerConfig = { ...DEFAULT_INSTALLER_CONFIG };
+    saveStore(state);
+    res.json({ installerConfig: state.settings.installerConfig });
+    return;
+  }
+  const parsed = installerConfigSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid installer config.' });
+    return;
+  }
+  const { reset: _ignored, ...updates } = parsed.data;
+  state.settings.installerConfig = { ...updates };
+  addActivity(
+    state,
+    req.user!.sub,
+    req.user!.name,
+    'admin',
+    'INSTALLER_CONFIG_UPDATE',
+    'VPS Installer Builder',
+    `Saved custom install preset (${updates.targetMode}, port ${updates.panelPort}).`
+  );
+  saveStore(state);
+  res.json({ installerConfig: state.settings.installerConfig });
+}
+
+// ── Discord Bot & OAuth2 Integration ────────────────────────────────
+
+export function getAdminDiscordSettings(_req: AuthenticatedRequest, res: Response): void {
+  const state = loadStore();
+  res.json({ discord: toPublicDiscordSettings(state) });
+}
+
+const discordSettingsSchema = z.object({
+  enabled: z.boolean().optional(),
+  clientId: z.string().trim().max(64).regex(/^[0-9]*$/, 'Client ID must be numeric.').optional(),
+  clientSecret: z.string().trim().max(160).optional(),
+  clearClientSecret: z.boolean().optional(),
+  botToken: z.string().trim().max(240).optional(),
+  clearBotToken: z.boolean().optional(),
+  guildId: z.string().trim().max(64).regex(/^[0-9]*$/, 'Guild ID must be numeric.').optional(),
+  webhookUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(isValidDiscordWebhookUrl, 'Must be a valid https://discord.com/api/webhooks/... URL.')
+    .optional(),
+  clearWebhookUrl: z.boolean().optional(),
+  botStatusLabel: z.string().trim().max(60).optional(),
+  notifyOnVpsAction: z.boolean().optional(),
+  notifyOnLogin: z.boolean().optional(),
+});
+
+export function updateAdminDiscordSettings(req: AuthenticatedRequest, res: Response): void {
+  const parsed = discordSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid Discord settings.' });
+    return;
+  }
+  const state = loadStore();
+  const current = { ...(state.discordSecrets || DEFAULT_DISCORD_SECRETS) };
+  const d = parsed.data;
+
+  if (d.enabled !== undefined) current.enabled = d.enabled;
+  if (d.clientId !== undefined) current.clientId = d.clientId;
+  if (d.guildId !== undefined) current.guildId = d.guildId;
+  if (d.botStatusLabel !== undefined) current.botStatusLabel = d.botStatusLabel;
+  if (d.notifyOnVpsAction !== undefined) current.notifyOnVpsAction = d.notifyOnVpsAction;
+  if (d.notifyOnLogin !== undefined) current.notifyOnLogin = d.notifyOnLogin;
+
+  if (d.clearClientSecret) {
+    current.clientSecret = '';
+  } else if (d.clientSecret && d.clientSecret.length > 0) {
+    current.clientSecret = d.clientSecret;
+  }
+
+  if (d.clearBotToken) {
+    current.botToken = '';
+  } else if (d.botToken && d.botToken.length > 0) {
+    current.botToken = d.botToken;
+  }
+
+  if (d.clearWebhookUrl) {
+    current.webhookUrl = '';
+  } else if (d.webhookUrl !== undefined && d.webhookUrl.length > 0) {
+    current.webhookUrl = d.webhookUrl;
+  }
+
+  state.discordSecrets = current;
+  addActivity(
+    state,
+    req.user!.sub,
+    req.user!.name,
+    'admin',
+    'DISCORD_UPDATE',
+    'Discord Integration',
+    'Updated Discord Bot Token / OAuth2 configuration.'
+  );
+  saveStore(state);
+  res.json({ discord: toPublicDiscordSettings(state) });
+}
+
+export async function testDiscordBot(_req: AuthenticatedRequest, res: Response): Promise<void> {
+  const state = loadStore();
+  const eff = getEffectiveDiscordConfig(state);
+  if (!eff.botToken) {
+    res.status(400).json({ error: 'Save a Discord Bot Token first before testing.' });
+    return;
+  }
+  try {
+    const resp = await fetch('https://discord.com/api/v10/users/@me', {
+      headers: { Authorization: `Bot ${eff.botToken}` },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!resp.ok) {
+      res.status(400).json({ error: `Discord rejected the bot token (HTTP ${resp.status}).` });
+      return;
+    }
+    const bot = (await resp.json()) as { id?: string; username?: string; discriminator?: string };
+    res.json({
+      ok: true,
+      bot: {
+        id: bot.id || '',
+        username: bot.username || 'Unknown Bot',
+        discriminator: bot.discriminator || '0',
+      },
+    });
+  } catch {
+    res.status(500).json({ error: 'Unable to reach Discord API right now.' });
+  }
+}
+
+export async function testDiscordWebhook(_req: AuthenticatedRequest, res: Response): Promise<void> {
+  const state = loadStore();
+  const eff = getEffectiveDiscordConfig(state);
+  if (!eff.webhookUrl || !isValidDiscordWebhookUrl(eff.webhookUrl)) {
+    res.status(400).json({ error: 'Save a valid Discord webhook URL first.' });
+    return;
+  }
+  try {
+    const resp = await fetch(eff.webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: state.settings.branding?.brandTitle || 'ARIXA Panel',
+        embeds: [
+          {
+            title: 'ARIXA VPS Panel — Connection Verified',
+            description: 'Discord webhook notifications are active and connected.',
+            color: 0x10b981,
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!resp.ok) {
+      res.status(400).json({ error: `Discord webhook returned HTTP ${resp.status}.` });
+      return;
+    }
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Failed to deliver webhook test message.' });
+  }
+}
+
+export function getDiscordAuthUrl(_req: Request, res: Response): void {
+  const state = loadStore();
+  const eff = getEffectiveDiscordConfig(state);
+  if (!eff.enabled || !eff.clientId || !eff.clientSecret) {
+    res.status(400).json({
+      error: 'Discord Login is not configured yet. Add Client ID and Client Secret in Settings > Discord Integration (or environment secrets).',
+    });
+    return;
+  }
+  const { state: oauthState, nonce } = createOAuthState();
+  res.cookie(STATE_COOKIE_NAME, nonce, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/callback',
+    maxAge: 600_000,
+  });
+
+  const redirectUri = getDiscordRedirectUri();
+  const params = new URLSearchParams({
+    client_id: eff.clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'identify email',
+    state: oauthState,
+  });
+  res.json({ url: `https://discord.com/api/oauth2/authorize?${params.toString()}` });
+}
+
+export async function handleDiscordCallback(req: Request, res: Response): Promise<void> {
+  res.clearCookie(STATE_COOKIE_NAME, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/callback',
+  });
+
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  const incomingState = typeof req.query.state === 'string' ? req.query.state : '';
+  const cookieNonce = typeof req.cookies?.[STATE_COOKIE_NAME] === 'string' ? req.cookies[STATE_COOKIE_NAME] : '';
+
+  if (!code || !consumeOAuthState(incomingState, cookieNonce)) {
+    res.status(400).send(renderOAuthCallbackHtml(false, 'Invalid or expired Discord login session.'));
+    return;
+  }
+
+  const store = loadStore();
+  const eff = getEffectiveDiscordConfig(store);
+  if (!eff.clientId || !eff.clientSecret) {
+    res.status(400).send(renderOAuthCallbackHtml(false, 'Discord OAuth2 credentials are missing.'));
+    return;
+  }
+
+  try {
+    const tokenResp = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: eff.clientId,
+        client_secret: eff.clientSecret,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: getDiscordRedirectUri(),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!tokenResp.ok) {
+      res.status(400).send(renderOAuthCallbackHtml(false, 'Could not exchange Discord authorization code.'));
+      return;
+    }
+    const tokenData = (await tokenResp.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      res.status(400).send(renderOAuthCallbackHtml(false, 'Discord did not return an access token.'));
+      return;
+    }
+
+    const userResp = await fetch('https://discord.com/api/v10/users/@me', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!userResp.ok) {
+      res.status(400).send(renderOAuthCallbackHtml(false, 'Could not fetch Discord user profile.'));
+      return;
+    }
+    const discordUser = (await userResp.json()) as {
+      id: string;
+      username: string;
+      global_name?: string;
+      email?: string;
+      verified?: boolean;
+    };
+
+    const normalizedEmail = (discordUser.email || `${discordUser.id}@discord.local`).toLowerCase();
+    let user = store.users.find(
+      (u) =>
+        (discordUser.verified && u.email.toLowerCase() === normalizedEmail) ||
+        u.username.toLowerCase() === `dc_${discordUser.id}`
+    );
+
+    const now = new Date().toISOString();
+    if (!user) {
+      user = {
+        id: generateSecureId('usr'),
+        username: `dc_${discordUser.id}`,
+        email: normalizedEmail,
+        name: discordUser.global_name || discordUser.username,
+        role: 'customer',
+        passwordHash: '',
+        status: 'active',
+        createdAt: now,
+        lastLoginAt: now,
+      };
+      store.users.push(user);
+    } else {
+      user.lastLoginAt = now;
+    }
+
+    if (user.status === 'suspended') {
+      res.status(403).send(renderOAuthCallbackHtml(false, 'Your account is suspended. Contact support.'));
+      return;
+    }
+
+    addActivity(store, user.id, user.name, user.role, 'DISCORD_LOGIN', user.username, 'Signed in via Discord OAuth2.');
+    saveStore(store);
+
+    const sid = createBridgeSession(user.id);
+    res.cookie(SESSION_COOKIE_NAME, sid, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+      maxAge: 900_000,
+    });
+    res.status(200).send(renderOAuthCallbackHtml(true));
+  } catch {
+    res.status(500).send(renderOAuthCallbackHtml(false, 'Discord authentication timed out. Please retry.'));
+  }
+}
+
+export function exchangeDiscordSession(req: Request, res: Response): void {
+  const origin = req.headers.origin;
+  if (origin && origin !== getExpectedOrigin()) {
+    res.status(403).json({ error: 'Untrusted origin.' });
+    return;
+  }
+  const sid = typeof req.cookies?.[SESSION_COOKIE_NAME] === 'string' ? req.cookies[SESSION_COOKIE_NAME] : '';
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/',
+  });
+  const userId = consumeBridgeSession(sid);
+  if (!userId) {
+    res.status(401).json({ error: 'No pending Discord sign-in session.' });
+    return;
+  }
+  const store = loadStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user || user.status === 'suspended') {
+    res.status(403).json({ error: 'Account unavailable.' });
+    return;
+  }
+  const token = signSessionToken({
+    sub: user.id,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+    name: user.name,
+  });
+  res.json({ token, user: sanitizeUser(user) });
 }
 
 export function downloadPackage(_req: AuthenticatedRequest, res: Response): void {

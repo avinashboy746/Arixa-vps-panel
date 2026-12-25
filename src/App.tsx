@@ -12,6 +12,9 @@ interface AuthStatus {
   allowCustomerRegistration: boolean;
   storeMode: 'postgres' | 'file-store';
   branding?: BrandingSettings;
+  discordEnabled?: boolean;
+  discordConfigured?: boolean;
+  discordRedirectUri?: string;
 }
 
 export default function App() {
@@ -29,7 +32,7 @@ export default function App() {
     authStatus?.branding;
 
   useEffect(() => {
-    const theme = activeBranding?.accentTheme || 'sapphire';
+    const theme = activeBranding?.accentTheme || 'emerald';
     document.documentElement.setAttribute('data-accent', theme);
 
     if (activeBranding?.brandTitle) {
@@ -113,7 +116,19 @@ export default function App() {
   const wallpaperOpacity = (activeBranding?.panelBgOpacity ?? 18) / 100;
 
   return (
-    <div className="relative min-h-screen w-full">
+    <div className="relative min-h-screen w-full overflow-x-hidden">
+      {/* Ambient lavish animated aurora orbs */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div
+          className="arixa-aurora absolute -top-32 -left-24 h-96 w-96 rounded-full blur-3xl opacity-30"
+          style={{ background: 'var(--arixa-radial-a)' }}
+        />
+        <div
+          className="arixa-aurora absolute top-1/3 -right-28 h-[28rem] w-[28rem] rounded-full blur-3xl opacity-25"
+          style={{ background: 'var(--arixa-radial-b)', animationDelay: '3s' }}
+        />
+      </div>
+
       {wallpaperUrl && wallpaperOpacity > 0 && (
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <img
@@ -133,6 +148,8 @@ export default function App() {
             defaultAdminUsername={authStatus.adminUsername}
             allowRegistration={authStatus.allowCustomerRegistration}
             branding={activeBranding}
+            discordEnabled={Boolean(authStatus.discordEnabled)}
+            discordConfigured={Boolean(authStatus.discordConfigured)}
             onAuthenticated={handleAuthenticated}
           />
         ) : user.role === 'admin' && viewMode === 'admin' && adminData ? (

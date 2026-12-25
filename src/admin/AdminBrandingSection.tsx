@@ -26,9 +26,11 @@ const BANNER_PRESETS = [
 ];
 
 const ACCENT_OPTIONS: Array<{ id: BrandingSettings['accentTheme']; label: string; swatch: string }> = [
-  { id: 'sapphire', label: 'Dark Sapphire Blue', swatch: 'from-blue-600 to-indigo-600' },
-  { id: 'indigo', label: 'Midnight Indigo', swatch: 'from-indigo-700 to-violet-600' },
-  { id: 'cyan', label: 'Deep Ocean Blue', swatch: 'from-sky-600 to-blue-700' },
+  { id: 'emerald', label: 'Minecraft Emerald', swatch: 'from-emerald-500 via-teal-400 to-cyan-500' },
+  { id: 'sapphire', label: 'Royal Sapphire', swatch: 'from-blue-600 via-indigo-600 to-cyan-400' },
+  { id: 'amethyst', label: 'Nether Amethyst', swatch: 'from-violet-600 via-fuchsia-500 to-amber-400' },
+  { id: 'obsidian', label: 'Obsidian Lava', swatch: 'from-rose-500 via-orange-500 to-yellow-400' },
+  { id: 'cyan', label: 'Diamond Cyan', swatch: 'from-cyan-400 via-sky-500 to-indigo-500' },
 ];
 
 export function AdminBrandingSection({ branding, onRefresh, onToast }: AdminBrandingSectionProps) {

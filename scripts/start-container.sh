@@ -25,7 +25,7 @@ if [[ -z "${ARIXA_SESSION_SECRET:-}" ]]; then
   export ARIXA_SESSION_SECRET
 fi
 
-export PORT="${PORT:-3000}"
+export PORT="${ARIXA_PORT:-${PORT:-3000}}"
 export PANEL_HOST="${PANEL_HOST:-0.0.0.0}"
 export NODE_AGENT_HOST="127.0.0.1"
 export NODE_AGENT_PORT="${NODE_AGENT_PORT:-9443}"

@@ -6,10 +6,13 @@ import {
   createTicket,
   createVps,
   downloadPackage,
+  exchangeDiscordSession,
+  getAdminDiscordSettings,
   getAdminOverview,
   getAuthStatus,
   getCustomerPortal,
   getDiagnostics,
+  getDiscordAuthUrl,
   getMe,
   getPackageFile,
   getPackageManifest,
@@ -21,9 +24,13 @@ import {
   resolveErrorEvent,
   runConsoleCommand,
   setupAdmin,
+  testDiscordBot,
+  testDiscordWebhook,
   toggleCustomerStatus,
   updateAccount,
+  updateAdminDiscordSettings,
   updateBranding,
+  updateInstallerConfig,
   updateSettings,
 } from '../controllers/panelController.ts';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
@@ -35,6 +42,10 @@ apiRouter.get('/auth/status', getAuthStatus);
 apiRouter.post('/auth/setup-admin', setupAdmin);
 apiRouter.post('/auth/login', login);
 apiRouter.post('/auth/register', registerCustomer);
+
+// Discord OAuth2 popup flow
+apiRouter.get('/auth/discord/url', getDiscordAuthUrl);
+apiRouter.get('/auth/discord/session', exchangeDiscordSession);
 
 // Authenticated account
 apiRouter.get('/auth/me', requireAuth, getMe);
@@ -49,10 +60,15 @@ apiRouter.post('/admin/ips', requireAdmin, addIpAddress);
 apiRouter.post('/admin/plans', requireAdmin, addPlan);
 apiRouter.patch('/admin/settings', requireAdmin, updateSettings);
 apiRouter.patch('/admin/branding', requireAdmin, updateBranding);
+apiRouter.patch('/admin/installer-config', requireAdmin, updateInstallerConfig);
+apiRouter.get('/admin/discord', requireAdmin, getAdminDiscordSettings);
+apiRouter.patch('/admin/discord', requireAdmin, updateAdminDiscordSettings);
+apiRouter.post('/admin/discord/test-bot', requireAdmin, testDiscordBot);
+apiRouter.post('/admin/discord/test-webhook', requireAdmin, testDiscordWebhook);
 apiRouter.patch('/admin/errors/:id/resolve', requireAdmin, resolveErrorEvent);
 apiRouter.get('/admin/diagnostics', requireAdmin, getDiagnostics);
 
-// Single-project package inspection & zip download (admin)
+// Single-project package inspection (admin)
 apiRouter.get('/package/files', requireAdmin, getPackageManifest);
 apiRouter.get('/package/file', requireAdmin, getPackageFile);
 apiRouter.get('/package/download', requireAdmin, downloadPackage);
